@@ -2,5 +2,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.log
+*.lnk
 .vscode/
 .idea/
+dist/
+.cf/
+.cloudflare/
+.wrangler/
+temp_promo_music.wav

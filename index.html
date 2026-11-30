@@ -5,79 +5,137 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Котопокалипсис: Выживание</title>
     <link rel="icon" type="image/png" href="assets/icon_512.png">
-    <link rel="stylesheet" href="style.css?v=5.0">
+    <link rel="stylesheet" href="style.css?v=6.2">
     <!-- Platform SDKs (VK Bridge / Yandex) deferred until release / embedded iframe -->
 </head>
 <body>
     <div id="app-container">
-        <!-- 1. MAIN MENU SCREEN -->
+        <!-- 1. MAIN MENU SCREEN (Neon Cyber Lobby) -->
         <div id="screen-menu">
             <div class="menu-bg-art"></div>
             <div class="menu-backdrop-overlay"></div>
 
-            <div class="top-bar-stats">
-                <div class="record-pill" id="menu-record-pill"><img src="assets/ui_trophy.png" class="ui-stat-icon" alt="Record" /> 00:00 &nbsp;|&nbsp; <img src="assets/ui_skull.png" class="ui-stat-icon" alt="Kills" /> 0</div>
-                <div class="coin-pill" id="menu-total-coins">0 <img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" /></div>
-                <button class="icon-btn" id="btn-sound-toggle">🔊</button>
-            </div>
+            <header class="menu-top-bar">
+                <div class="menu-header">
+                    <h1 class="game-logo">
+                        <span class="logo-line-top" data-i18n="gameTitleTop">КОТОПОКАЛИПСИС:</span>
+                        <span class="logo-line-bottom" data-i18n="gameTitleBottom">ВЫЖИВАНИЕ</span>
+                    </h1>
+                    <p class="game-sub" data-i18n="subtitle">Котики против Зомби</p>
+                </div>
 
-            <div class="menu-header">
-                <h1 class="game-logo" data-i18n="gameTitle">КОТОПОКАЛИПСИС: ВЫЖИВАНИЕ</h1>
-                <p class="game-sub" data-i18n="subtitle">Котики против Зомби</p>
-            </div>
+                <div class="top-bar-stats">
+                    <div class="coin-pill" id="menu-total-coins"><img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" /> <span>0</span></div>
+                    <div class="record-pill" id="menu-record-pill"><img src="assets/ui_trophy.png" class="ui-stat-icon" alt="Record" /><div class="record-stack"><span class="record-lbl">РЕКОРД</span><span class="record-val">00:00 · 0 💀</span></div></div>
+                    <button class="icon-btn" id="btn-sound-toggle" title="Звук">🔊</button>
+                </div>
+            </header>
 
-            <!-- Interactive Hero Showcase with Carousel Arrows -->
-            <div class="hero-showcase-container">
-                <button id="btn-prev-hero" class="carousel-arrow">◀</button>
-                <div class="hero-preview-box">
-                    <img id="menu-selected-hero-img" src="assets/cat_barsik.png" class="hero-preview-img" alt="Hero" />
-                    <div class="hero-preview-info">
-                        <span id="menu-selected-hero-name" class="hero-preview-name">Барсик</span>
-                        <div class="hero-preview-stats">
-                            <span id="menu-hero-hp-badge">❤️ 120 HP</span>
-                            <span id="menu-hero-spd-badge">⚡ 210</span>
-                            <span id="menu-hero-ult-badge" style="color: #74b9ff; font-weight: bold;">🐟 Ульта</span>
-                            <img id="menu-hero-weapon-img" src="assets/proj_fish.png" class="mini-weapon-icon" alt="Weapon" />
+            <main class="lobby-grid">
+                <!-- Left Column: Hero Holographic Pedestal -->
+                <section class="lobby-hero-stage">
+                    <div class="hero-showcase-container">
+                        <button id="btn-prev-hero" class="carousel-arrow" aria-label="Предыдущий герой">
+                            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <div class="hero-preview-box cyber-pedestal-box">
+                            <div class="cyber-beam"></div>
+                            <span class="cyber-spark s1"></span>
+                            <span class="cyber-spark s2"></span>
+                            <span class="cyber-spark s3"></span>
+                            <img id="menu-selected-hero-img" src="assets/cat_barsik.png" class="hero-preview-img" alt="Hero" />
+                            <div class="cyber-pedestal-stack">
+                                <div class="cyber-pedestal-outer"></div>
+                                <div class="cyber-pedestal-disc"></div>
+                            </div>
+                            <span id="menu-selected-hero-name" class="hero-preview-name">Барсик</span>
                         </div>
+                        <button id="btn-next-hero" class="carousel-arrow" aria-label="Следующий герой">
+                            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
                     </div>
-                </div>
-                <button id="btn-next-hero" class="carousel-arrow">▶</button>
-            </div>
 
-            <!-- Arena / Mode Selector & Hardcore Toggle -->
-            <div class="mode-selector-wrap">
-                <div id="mode-selector" class="mode-pills-row"></div>
-                <label class="hardcore-toggle-pill">
-                    <input type="checkbox" id="toggle-hardcore" />
-                    <span data-i18n="hardcoreLabel">💀 ХАРДКОР (+50% монет)</span>
-                </label>
-            </div>
+                    <div class="hero-preview-stats">
+                        <span class="cyber-stat-chip" id="menu-hero-hp-badge"><span class="stat-emoji">❤️</span><span class="stat-stack"><strong>120</strong><small>HP</small></span></span>
+                        <span class="cyber-stat-chip" id="menu-hero-spd-badge"><span class="stat-emoji">⚡</span><span class="stat-stack"><strong>210</strong><small>Скорость</small></span></span>
+                        <span class="cyber-stat-chip cyber-ult-chip" title="Ульта и стартовое оружие">
+                            <span class="cyber-orb ult-orb" id="menu-hero-ult-badge">🐟</span>
+                            <span class="cyber-orb wpn-orb"><img id="menu-hero-weapon-img" src="assets/proj_fish.png" class="mini-weapon-icon" alt="Weapon" /></span>
+                        </span>
+                    </div>
+                </section>
 
-            <div class="menu-actions">
-                <button id="btn-play" class="btn btn-primary btn-play-pulse" data-i18n="play">В БОЙ!</button>
-                <div class="menu-sub-row">
-                    <button id="btn-heroes" class="btn btn-blue" data-i18n="selectHero">КОТИКИ</button>
-                    <button id="btn-shop" class="btn btn-accent" data-i18n="upgrades">ТАЛАНТЫ</button>
-                    <button id="btn-quests" class="btn btn-purple" style="position: relative;">
-                        <span data-i18n="quests">КВЕСТЫ</span>
-                        <span id="quests-badge" class="notif-badge hidden">!</span>
-                    </button>
-                </div>
-                <div class="menu-sub-row">
-                    <button id="btn-codex" class="btn btn-secondary">📖 <span data-i18n="codex" style="margin-left:5px;">ЭВОЛЮЦИИ</span></button>
-                    <button id="btn-daily" class="btn btn-green" style="position: relative;">
-                        🎁 <span data-i18n="dailyRewards" style="margin-left:5px;">НАГРАДЫ</span>
-                        <span id="daily-badge" class="notif-badge hidden">!</span>
-                    </button>
-                </div>
-                <div class="controls-hint" data-i18n="controlsHint">WASD / Стрелки / Джойстик • Пробел: Рывок • E: Ульта • Esc: Пауза</div>
-            </div>
+                <!-- Right Column: Mission Setup & Cyber Navigation Dock -->
+                <section class="lobby-mission-panel">
+                    <div class="cyber-mission-card">
+                        <div class="mode-selector-wrap">
+                            <div id="mode-selector" class="mode-pills-row"></div>
+                            <div class="mission-modifiers-row">
+                                <div id="booster-selector" class="booster-pills-row"></div>
+                                <label class="hardcore-switch-wrap" title="Режим Хардкор (+50% монет)">
+                                    <span class="hardcore-switch-label">ХАРДКОР</span>
+                                    <input type="checkbox" id="toggle-hardcore" class="hardcore-native-input" />
+                                    <span class="cyber-switch-track">
+                                        <span class="cyber-switch-thumb">💀</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="btn-play" class="btn btn-primary btn-play-pulse cyber-play-btn" data-i18n="play">В БОЙ!</button>
+                    </div>
+
+                    <nav class="cyber-nav-dock" aria-label="Навигация лобби">
+                        <button id="btn-heroes" class="dock-btn">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M5 4l3 3h8l3-3v8c0 4.4-3.1 8-7 8s-7-3.6-7-8V4zm4.5 7.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="selectHero">КОТИКИ</span>
+                        </button>
+                        <button id="btn-shop" class="dock-btn">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="upgrades">ТАЛАНТЫ</span>
+                        </button>
+                        <button id="btn-quests" class="dock-btn" style="position: relative;">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2"/><path d="M9 13l2 2 4-4"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="quests">КВЕСТЫ</span>
+                            <span id="quests-badge" class="notif-badge hidden">!</span>
+                        </button>
+                        <button id="btn-codex" class="dock-btn">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5l-4.5 9.5A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-2.5L14 8V3"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="codex">ЭВОЛЮЦИИ</span>
+                        </button>
+                        <button id="btn-bestiary" class="dock-btn">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M4 5l4 3h8l4-3v7c0 4.5-3.6 8-8 8s-8-3.5-8-8V5zm5 7l2 1.5-2 1.5V12zm6 0v3l-2-1.5L15 12z"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="bestiary">БЕСТИАРИЙ</span>
+                        </button>
+                        <button id="btn-daily" class="dock-btn" style="position: relative;">
+                            <span class="dock-circle">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>
+                            </span>
+                            <span class="dock-label" data-i18n="dailyRewards">НАГРАДЫ</span>
+                            <span id="daily-badge" class="notif-badge hidden">!</span>
+                        </button>
+                    </nav>
+                </section>
+            </main>
+
+            <div class="controls-hint" data-i18n="controlsHint">WASD / Стрелки / Джойстик • Пробел: Рывок • E: Ульта • Esc: Пауза</div>
         </div>
 
         <!-- 2. GAMEPLAY SCREEN -->
         <div id="screen-game" class="hidden">
             <div id="game-canvas-container"></div>
             <div id="damage-vignette"></div>
+            <div id="night-darkness-overlay" class="night-darkness-overlay hidden"></div>
 
             <!-- In-Game HUD Overlay -->
             <div id="hud-overlay">
@@ -124,6 +182,9 @@
                 <!-- Active Skills Badges Tray -->
                 <div id="hud-skills-tray" class="hud-skills-tray"></div>
 
+                <!-- Live Minimap Radar -->
+                <canvas id="hud-minimap" class="hud-minimap" width="96" height="96"></canvas>
+
                 <!-- First-Run Controls Onboarding Tip -->
                 <div id="hud-onboarding" class="hud-onboarding hidden">
                     🐾 Двигайся (WASD / Джойстик) • <b>Space</b> — Рывок • <b>E</b> — Ульта • Оружие атакует само!
@@ -131,8 +192,8 @@
             </div>
 
             <!-- Mobile / Quick Action Buttons -->
-            <button id="btn-hud-ult" class="btn-hud-ult" title="Ульта (E)">🐟<span class="hud-key-cap">E</span></button>
-            <button id="btn-hud-dash" class="btn-hud-dash" title="Рывок (Space)">⚡</button>
+            <button id="btn-hud-ult" class="btn-hud-ult" title="Ульта (E)"><span id="hud-ult-icon">🐟</span><span class="hud-key-cap">E</span><span id="hud-ult-cd" class="hud-cd-timer hidden"></span></button>
+            <button id="btn-hud-dash" class="btn-hud-dash" title="Рывок (Space)">⚡<span id="hud-dash-cd" class="hud-cd-timer hidden"></span></button>
 
             <!-- Virtual Dynamic Joystick -->
             <div id="joystick-base" class="hidden">
@@ -146,8 +207,18 @@
             <div class="modal-content">
                 <h2 class="modal-title" data-i18n="levelUp">НОВЫЙ УРОВЕНЬ!</h2>
                 <p data-i18n="chooseUpgrade">Выберите улучшение для котика:</p>
+                <div id="hud-slots-info" class="slots-info-bar"></div>
                 <div id="upgrade-cards" class="upgrade-cards-list"></div>
                 <button id="btn-reroll-upgrade" class="btn btn-sm btn-secondary" data-i18n="freeRerollAd">Обновить (Реклама)</button>
+            </div>
+        </div>
+
+        <!-- Shrine Blessing / Relic Modal (Lv. 3 & Lv. 10) -->
+        <div id="modal-relic" class="modal-overlay hidden">
+            <div class="modal-content" style="border-color: #f1c40f;">
+                <h2 class="modal-title" style="color: #ffd700;" data-i18n="relicTitle">⛩️ БЛАГОСЛОВЕНИЕ СВЯТИЛИЩА</h2>
+                <p data-i18n="relicSubtitle">Выберите мощную реликвию на этот забег:</p>
+                <div id="relic-cards" class="upgrade-cards-list"></div>
             </div>
         </div>
 
@@ -207,6 +278,8 @@
                     <button class="close-btn" id="btn-close-heroes">&times;</button>
                 </div>
                 <div id="heroes-list" class="heroes-scroll-list"></div>
+                <div class="skins-section-title" data-i18n="skinsTitle">🎩 АКСЕССУАРЫ (СКИНЫ)</div>
+                <div id="skins-list" class="skins-pills-row"></div>
             </div>
         </div>
 
@@ -314,14 +387,25 @@
                 </div>
             </div>
         </div>
+
+        <!-- Bestiary Modal -->
+        <div id="modal-bestiary" class="modal-overlay hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" data-i18n="bestiary">🐾 БЕСТИАРИЙ</h2>
+                    <button class="close-btn" id="btn-close-bestiary">&times;</button>
+                </div>
+                <div id="bestiary-list" class="bestiary-grid"></div>
+            </div>
+        </div>
     </div>
 
     <!-- Scripts -->
     <script src="lib/phaser.min.js"></script>
-    <script src="js/audio.js?v=5.0"></script>
-    <script src="js/data.js?v=5.0"></script>
-    <script src="js/yandex.js?v=5.0"></script>
-    <script src="js/game.js?v=5.0"></script>
-    <script src="js/ui.js?v=5.0"></script>
+    <script src="js/audio.js?v=6.3"></script>
+    <script src="js/data.js?v=6.3"></script>
+    <script src="js/yandex.js?v=6.3"></script>
+    <script src="js/game.js?v=6.3"></script>
+    <script src="js/ui.js?v=6.3"></script>
 </body>
 </html>

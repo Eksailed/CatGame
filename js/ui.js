@@ -12,6 +12,10 @@ class UIManager {
         this.unlockedHeroes = ['barsik'];
         this.selectedHeroId = 'barsik';
         this.selectedModeId = 'park';
+        this.selectedSkinId = 'none';
+        this.unlockedSkins = ['none'];
+        this.activeBoosters = { start_lvl2: false, start_magnet: false };
+        this.lifetimeKillsByType = {};
         this.isHardcoreMode = false;
         this.metaTalents = { hp: 0, dmg: 0, speed: 0, greed: 0, magnet: 0 };
         this.claimedQuests = [];
@@ -29,6 +33,8 @@ class UIManager {
 
         window.selectedHeroId = this.selectedHeroId;
         window.selectedModeId = this.selectedModeId;
+        window.selectedSkinId = this.selectedSkinId;
+        window.activeBoosters = { ...this.activeBoosters };
         window.isHardcoreMode = this.isHardcoreMode;
         window.metaTalents = this.metaTalents;
 
@@ -54,6 +60,9 @@ class UIManager {
                 this.unlockedHeroes = data.unlockedHeroes || ['barsik'];
                 this.selectedHeroId = data.selectedHeroId || 'barsik';
                 this.selectedModeId = data.selectedModeId || 'park';
+                this.selectedSkinId = data.selectedSkinId || 'none';
+                this.unlockedSkins = data.unlockedSkins || ['none'];
+                this.lifetimeKillsByType = data.lifetimeKillsByType || {};
                 this.isHardcoreMode = Boolean(data.isHardcoreMode);
                 this.metaTalents = data.metaTalents || { hp: 0, dmg: 0, speed: 0, greed: 0, magnet: 0 };
                 this.claimedQuests = data.claimedQuests || [];
@@ -69,6 +78,7 @@ class UIManager {
                 this.lastDailyClaimDate = data.lastDailyClaimDate || null;
                 window.selectedHeroId = this.selectedHeroId;
                 window.selectedModeId = this.selectedModeId;
+                window.selectedSkinId = this.selectedSkinId;
                 window.isHardcoreMode = this.isHardcoreMode;
                 window.metaTalents = this.metaTalents;
             }
@@ -81,6 +91,9 @@ class UIManager {
             unlockedHeroes: this.unlockedHeroes,
             selectedHeroId: this.selectedHeroId,
             selectedModeId: this.selectedModeId,
+            selectedSkinId: this.selectedSkinId,
+            unlockedSkins: this.unlockedSkins,
+            lifetimeKillsByType: this.lifetimeKillsByType,
             isHardcoreMode: this.isHardcoreMode,
             metaTalents: this.metaTalents,
             claimedQuests: this.claimedQuests,
@@ -172,12 +185,26 @@ class UIManager {
             this.showQuestsModal();
         });
 
-        // Codex & Daily buttons
+        // Codex, Bestiary & Daily buttons
         const btnCodex = document.getElementById('btn-codex');
         if (btnCodex) {
             btnCodex.addEventListener('click', () => {
                 if (window.soundManager) window.soundManager.playClick();
                 this.showCodexModal();
+            });
+        }
+        const btnBestiary = document.getElementById('btn-bestiary');
+        if (btnBestiary) {
+            btnBestiary.addEventListener('click', () => {
+                if (window.soundManager) window.soundManager.playClick();
+                this.showBestiaryModal();
+            });
+        }
+        const btnCloseBestiary = document.getElementById('btn-close-bestiary');
+        if (btnCloseBestiary) {
+            btnCloseBestiary.addEventListener('click', () => {
+                if (window.soundManager) window.soundManager.playClick();
+                document.getElementById('modal-bestiary').classList.add('hidden');
             });
         }
         const btnDaily = document.getElementById('btn-daily');
@@ -278,11 +305,17 @@ class UIManager {
                 const shopModal = document.getElementById('modal-shop');
                 const questsModal = document.getElementById('modal-quests');
                 const codexModal = document.getElementById('modal-codex');
+                const bestiaryModal = document.getElementById('modal-bestiary');
                 const dailyModal = document.getElementById('modal-daily');
 
                 if (codexModal && !codexModal.classList.contains('hidden')) {
                     if (window.soundManager) window.soundManager.playClick();
                     codexModal.classList.add('hidden');
+                    return;
+                }
+                if (bestiaryModal && !bestiaryModal.classList.contains('hidden')) {
+                    if (window.soundManager) window.soundManager.playClick();
+                    bestiaryModal.classList.add('hidden');
                     return;
                 }
                 if (dailyModal && !dailyModal.classList.contains('hidden')) {
@@ -482,17 +515,21 @@ class UIManager {
         document.getElementById('modal-chest').classList.add('hidden');
         const codexM = document.getElementById('modal-codex');
         if (codexM) codexM.classList.add('hidden');
+        const bestiaryM = document.getElementById('modal-bestiary');
+        if (bestiaryM) bestiaryM.classList.add('hidden');
+        const relicM = document.getElementById('modal-relic');
+        if (relicM) relicM.classList.add('hidden');
         const dailyM = document.getElementById('modal-daily');
         if (dailyM) dailyM.classList.add('hidden');
 
         // Coins & Highscore
-        document.getElementById('menu-total-coins').innerHTML = `${this.totalCoins} <img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" />`;
+        document.getElementById('menu-total-coins').innerHTML = `<img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" /> <span>${this.totalCoins}</span>`;
 
         const mins = Math.floor(this.bestTime / 60).toString().padStart(2, '0');
         const secs = (this.bestTime % 60).toString().padStart(2, '0');
         const recordPill = document.getElementById('menu-record-pill');
         if (recordPill) {
-            recordPill.innerHTML = `<img src="assets/ui_trophy.png" class="ui-stat-icon" alt="Record" /> ${mins}:${secs} &nbsp;|&nbsp; <img src="assets/ui_skull.png" class="ui-stat-icon" alt="Kills" /> ${this.bestKills}`;
+            recordPill.innerHTML = `<img src="assets/ui_trophy.png" class="ui-stat-icon" alt="Record" /><div class="record-stack"><span class="record-lbl">${this.t('record')}</span><span class="record-val">${mins}:${secs} · ${this.bestKills} 💀</span></div>`;
         }
 
         // Hero Card Preview
@@ -507,22 +544,22 @@ class UIManager {
         const heroImgEl = document.getElementById('menu-selected-hero-img');
         if (heroImgEl) {
             heroImgEl.src = `assets/${curHero.sprite}.png`;
-            heroImgEl.style.filter = !isUnlocked ? 'grayscale(0.7) brightness(0.7)' : 'drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6))';
+            heroImgEl.style.filter = !isUnlocked ? 'grayscale(0.7) brightness(0.7)' : 'drop-shadow(0 10px 22px rgba(0, 0, 0, 0.7))';
         }
 
         const hpBadge = document.getElementById('menu-hero-hp-badge');
         if (hpBadge) {
-            hpBadge.innerText = `❤️ ${curHero.maxHp} HP`;
+            hpBadge.innerHTML = `<span class="stat-emoji">❤️</span><span class="stat-stack"><strong>${curHero.maxHp}</strong><small>HP</small></span>`;
         }
 
         const spdBadge = document.getElementById('menu-hero-spd-badge');
         if (spdBadge) {
-            spdBadge.innerText = `⚡ ${curHero.speed}`;
+            spdBadge.innerHTML = `<span class="stat-emoji">⚡</span><span class="stat-stack"><strong>${curHero.speed}</strong><small>${this.t('speed')}</small></span>`;
         }
 
         const ultBadge = document.getElementById('menu-hero-ult-badge');
         if (ultBadge) {
-            ultBadge.innerText = `${curHero.ultIcon || '⚡'} Ульта`;
+            ultBadge.innerText = curHero.ultIcon || '⚡';
         }
 
         const weaponImg = document.getElementById('menu-hero-weapon-img');
@@ -538,8 +575,40 @@ class UIManager {
         }
 
         this.renderModeSelector();
+        this.renderBoosterSelector();
         this.updateQuestBadge();
         this.updateDailyBadge();
+    }
+
+    renderBoosterSelector() {
+        const wrap = document.getElementById('booster-selector');
+        if (!wrap || typeof RUN_BOOSTERS === 'undefined') return;
+        wrap.innerHTML = '';
+
+        RUN_BOOSTERS.forEach(b => {
+            const isArmed = Boolean(this.activeBoosters[b.id]);
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = `booster-pill ${isArmed ? 'active' : ''}`;
+            pill.title = this.t(b.nameKey);
+            pill.innerHTML = `${b.icon} ${this.t(b.nameKey)} (${b.cost} 🪙) ${isArmed ? '✓' : ''}`;
+            pill.addEventListener('click', () => {
+                if (window.soundManager) window.soundManager.playClick();
+                if (!isArmed) {
+                    const pendingCost = RUN_BOOSTERS.reduce((sum, x) => sum + (this.activeBoosters[x.id] ? x.cost : 0), 0);
+                    if (this.totalCoins < pendingCost + b.cost) {
+                        if (window.soundManager) window.soundManager.playNoise(0.15, 0.2);
+                        return;
+                    }
+                    this.activeBoosters[b.id] = true;
+                } else {
+                    this.activeBoosters[b.id] = false;
+                }
+                window.activeBoosters = { ...this.activeBoosters };
+                this.renderBoosterSelector();
+            });
+            wrap.appendChild(pill);
+        });
     }
 
     renderModeSelector() {
@@ -547,15 +616,25 @@ class UIManager {
         if (!wrap || typeof GAME_MODES === 'undefined') return;
         wrap.innerHTML = '';
 
+        const thumbs = {
+            park: 'assets/arena_park_thumb.jpg',
+            night_city: 'assets/arena_city_thumb.jpg',
+            factory: 'assets/arena_factory_thumb.jpg'
+        };
+
         GAME_MODES.forEach(mode => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `mode-pill ${this.selectedModeId === mode.id ? 'active' : ''}`;
             const mins = Math.round(mode.evacSeconds / 60);
             btn.title = this.t(mode.descKey);
+            const thumbSrc = thumbs[mode.id] || 'assets/arena_park_thumb.jpg';
             btn.innerHTML = `
-                <span>${mode.icon} ${this.t(mode.nameKey)}</span>
-                <small>${mins} мин • x${mode.coinMult}🪙</small>
+                <div class="mode-thumb-wrap">
+                    <img src="${thumbSrc}" class="mode-thumb" alt="${this.t(mode.nameKey)}" />
+                    <span class="mode-mult-tag">${mins}м • x${mode.coinMult}</span>
+                </div>
+                <span class="mode-title">${this.t(mode.nameKey)}</span>
             `;
             btn.addEventListener('click', () => {
                 if (window.soundManager) window.soundManager.playClick();
@@ -697,6 +776,38 @@ class UIManager {
         document.getElementById('modal-codex').classList.remove('hidden');
     }
 
+    showBestiaryModal() {
+        const list = document.getElementById('bestiary-list');
+        if (!list || typeof BESTIARY_MOBS === 'undefined') return;
+        list.innerHTML = '';
+
+        BESTIARY_MOBS.forEach(mob => {
+            const count = (this.lifetimeKillsByType && this.lifetimeKillsByType[mob.id]) || 0;
+            const card = document.createElement('div');
+            card.className = 'bestiary-card';
+            card.innerHTML = `
+                <img src="assets/${mob.icon}" alt="${this.t(mob.nameKey)}" />
+                <div class="bestiary-info">
+                    <div class="bestiary-name">${this.t(mob.nameKey)}</div>
+                    <div class="bestiary-kills">💀 ${this.t('kills')}: ${count}</div>
+                </div>
+            `;
+            list.appendChild(card);
+        });
+
+        const modal = document.getElementById('modal-bestiary');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    recordRunKills(killsObj) {
+        if (!killsObj || typeof killsObj !== 'object') return;
+        if (!this.lifetimeKillsByType) this.lifetimeKillsByType = {};
+        Object.entries(killsObj).forEach(([type, cnt]) => {
+            this.lifetimeKillsByType[type] = (this.lifetimeKillsByType[type] || 0) + (cnt || 0);
+        });
+        this.saveGameData();
+    }
+
     showQuestsModal() {
         const container = document.getElementById('quests-list');
         container.innerHTML = '';
@@ -806,7 +917,47 @@ class UIManager {
             });
         });
 
+        this.renderSkinsSelector();
         document.getElementById('modal-heroes').classList.remove('hidden');
+    }
+
+    renderSkinsSelector() {
+        const wrap = document.getElementById('skins-list');
+        if (!wrap || typeof SKINS === 'undefined') return;
+        wrap.innerHTML = '';
+
+        SKINS.forEach(skin => {
+            const unlocked = this.unlockedSkins.includes(skin.id);
+            const active = this.selectedSkinId === skin.id;
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = `skin-pill ${active ? 'active' : ''}`;
+            pill.innerHTML = unlocked
+                ? `${skin.icon} ${this.t(skin.nameKey)} ${active ? '✓' : ''}`
+                : `${skin.icon} ${this.t(skin.nameKey)} (${skin.price} 🪙)`;
+            pill.addEventListener('click', () => {
+                if (unlocked) {
+                    this.selectedSkinId = skin.id;
+                    window.selectedSkinId = skin.id;
+                    this.saveGameData();
+                    if (window.soundManager) window.soundManager.playClick();
+                    this.renderSkinsSelector();
+                } else if (this.totalCoins >= skin.price) {
+                    this.totalCoins -= skin.price;
+                    this.unlockedSkins.push(skin.id);
+                    this.selectedSkinId = skin.id;
+                    window.selectedSkinId = skin.id;
+                    this.saveGameData();
+                    if (window.soundManager) window.soundManager.playCoinPickup();
+                    this.renderSkinsSelector();
+                    this.renderMainMenu();
+                    document.getElementById('modal-heroes').classList.remove('hidden');
+                } else if (window.soundManager) {
+                    window.soundManager.playNoise(0.2, 0.2);
+                }
+            });
+            wrap.appendChild(pill);
+        });
     }
 
     showShopModal() {
@@ -888,6 +1039,23 @@ class UIManager {
             return;
         }
 
+        // Consume armed pre-run boosters
+        const runBoosters = {};
+        if (typeof RUN_BOOSTERS !== 'undefined') {
+            let dirtyCoins = false;
+            RUN_BOOSTERS.forEach(b => {
+                if (this.activeBoosters[b.id] && this.totalCoins >= b.cost) {
+                    this.totalCoins -= b.cost;
+                    runBoosters[b.id] = true;
+                    dirtyCoins = true;
+                }
+                this.activeBoosters[b.id] = false;
+            });
+            if (dirtyCoins) this.saveGameData();
+        }
+        window.activeBoosters = runBoosters;
+        window.selectedSkinId = this.selectedSkinId || 'none';
+
         document.getElementById('screen-menu').classList.add('hidden');
         document.getElementById('modal-gameover').classList.add('hidden');
         document.getElementById('screen-game').classList.remove('hidden');
@@ -904,13 +1072,18 @@ class UIManager {
         const evacBanner = document.getElementById('evac-hud-banner');
         if (evacBanner) evacBanner.classList.add('hidden');
 
-        // Set Hero Ult icon on HUD button & show brief onboarding tip
+        // Set Hero Ult icon on HUD button & reset cooldown displays
         const curHero = CHARACTERS.find(c => c.id === this.selectedHeroId) || CHARACTERS[0];
+        const ultIcon = document.getElementById('hud-ult-icon');
+        if (ultIcon) ultIcon.innerText = curHero.ultIcon || '⚡';
         const ultBtn = document.getElementById('btn-hud-ult');
-        if (ultBtn) {
-            ultBtn.innerHTML = `${curHero.ultIcon || '⚡'}<span class="hud-key-cap">E</span>`;
-            ultBtn.style.opacity = '1.0';
-        }
+        if (ultBtn) ultBtn.classList.remove('cd-active');
+        const ultCd = document.getElementById('hud-ult-cd');
+        if (ultCd) ultCd.classList.add('hidden');
+        const dashBtn = document.getElementById('btn-hud-dash');
+        if (dashBtn) dashBtn.classList.remove('cd-active');
+        const dashCd = document.getElementById('hud-dash-cd');
+        if (dashCd) dashCd.classList.add('hidden');
         const onboarding = document.getElementById('hud-onboarding');
         if (onboarding) {
             onboarding.classList.remove('hidden');
@@ -1046,7 +1219,162 @@ class UIManager {
         }
     }
 
-    // Level Up Modal
+    updateAbilityButtons(scene) {
+        if (!scene) return;
+        const dashBtn = document.getElementById('btn-hud-dash');
+        const dashCd = document.getElementById('hud-dash-cd');
+        if (dashBtn && dashCd) {
+            if (scene.dashCharges <= 0 && scene.dashRechargeTimer > 0) {
+                dashBtn.classList.add('cd-active');
+                dashCd.classList.remove('hidden');
+                dashCd.innerText = `${(scene.dashRechargeTimer / 1000).toFixed(1)}`;
+            } else {
+                dashBtn.classList.remove('cd-active');
+                if (scene.dashMaxCharges > 1) {
+                    dashCd.classList.remove('hidden');
+                    dashCd.style.background = 'rgba(46, 204, 113, 0.35)';
+                    dashCd.innerText = `x${scene.dashCharges}`;
+                } else {
+                    dashCd.style.background = '';
+                    dashCd.classList.add('hidden');
+                }
+            }
+        }
+
+        const ultBtn = document.getElementById('btn-hud-ult');
+        const ultCd = document.getElementById('hud-ult-cd');
+        if (ultBtn && ultCd) {
+            if (scene.ultRemainingCd > 0) {
+                ultBtn.classList.add('cd-active');
+                ultCd.classList.remove('hidden');
+                ultCd.innerText = `${Math.ceil(scene.ultRemainingCd / 1000)}с`;
+            } else {
+                ultBtn.classList.remove('cd-active');
+                ultCd.classList.add('hidden');
+            }
+        }
+    }
+
+    updateMinimap(scene) {
+        const canvas = document.getElementById('hud-minimap');
+        if (!canvas || !scene || !scene.player) return;
+        const now = performance.now();
+        if (this._lastMinimapAt && now - this._lastMinimapAt < 80) return;
+        this._lastMinimapAt = now;
+
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const s = w / Math.max(1, scene.arenaSize || 2800);
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = scene.selectedModeId === 'night_city' ? '#0b1020' : (scene.selectedModeId === 'factory' ? '#1c1815' : '#122618');
+        ctx.fillRect(0, 0, w, h);
+
+        // Center monument / helipad
+        const cx = (scene.arenaSize / 2) * s;
+        ctx.fillStyle = scene.evacTriggered ? '#2ecc71' : 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(cx, cx, scene.evacTriggered ? 4.5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shrine capture event
+        if (scene.shrineEvent) {
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(scene.shrineEvent.x * s, scene.shrineEvent.y * s, 4, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Chests & magnets
+        if (scene.drops) {
+            scene.drops.getChildren().forEach(d => {
+                if (!d.active) return;
+                if (d.dropType === 'drop_chest') {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.fillRect(d.x * s - 2, d.y * s - 2, 4, 4);
+                } else if (d.dropType === 'drop_magnet_all') {
+                    ctx.fillStyle = '#00e5ff';
+                    ctx.fillRect(d.x * s - 1.5, d.y * s - 1.5, 3, 3);
+                }
+            });
+        }
+
+        // Enemies & boss
+        if (scene.enemies) {
+            scene.enemies.getChildren().forEach(e => {
+                if (!e.active) return;
+                if (e.isBoss) {
+                    ctx.fillStyle = '#ff2244';
+                    ctx.beginPath();
+                    ctx.arc(e.x * s, e.y * s, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = e.isElite ? '#ffa502' : 'rgba(255, 82, 82, 0.75)';
+                    ctx.fillRect(e.x * s - 1, e.y * s - 1, 2, 2);
+                }
+            });
+        }
+
+        // Player
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(scene.player.x * s, scene.player.y * s, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2ecc71';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+    }
+
+    // Level Up Modal & Shrine Relics
+    showRelicModal() {
+        const modal = document.getElementById('modal-relic');
+        const container = document.getElementById('relic-cards');
+        if (!modal || !container || typeof RUN_RELICS === 'undefined' || !this.gameScene) {
+            if (this.gameScene && this.gameScene.pendingLevelUpAfterRelic) {
+                this.gameScene.pendingLevelUpAfterRelic = false;
+                this.showLevelUpModal();
+            }
+            return;
+        }
+
+        const owned = this.gameScene.activeRelics || [];
+        let pool = RUN_RELICS.filter(r => !owned.includes(r.id));
+        if (pool.length === 0) pool = [...RUN_RELICS];
+        const picks = pool.sort(() => 0.5 - Math.random()).slice(0, 3);
+
+        container.innerHTML = '';
+        picks.forEach(relic => {
+            const card = document.createElement('div');
+            card.className = 'upgrade-card relic-card';
+            card.innerHTML = `
+                <div class="card-icon-wrap" style="font-size: 1.7rem; display:flex; align-items:center; justify-content:center;">${relic.icon}</div>
+                <div class="card-details">
+                    <div class="card-title-row">
+                        <h4>${this.t(relic.nameKey)}</h4>
+                        <span class="badge badge-evo">РЕЛИКВИЯ</span>
+                    </div>
+                    <p class="card-desc">${this.t(relic.descKey)}</p>
+                </div>
+            `;
+            card.addEventListener('click', () => {
+                if (window.soundManager) window.soundManager.playClick();
+                this.gameScene.applyRelic(relic.id);
+                modal.classList.add('hidden');
+                if (this.gameScene.pendingLevelUpAfterRelic) {
+                    this.gameScene.pendingLevelUpAfterRelic = false;
+                    this.showLevelUpModal();
+                } else {
+                    this.gameScene.resumeGame();
+                }
+            });
+            container.appendChild(card);
+        });
+
+        modal.classList.remove('hidden');
+    }
+
     showLevelUpModal() {
         const modal = document.getElementById('modal-levelup');
         modal.classList.remove('hidden');
@@ -1069,11 +1397,24 @@ class UIManager {
             }
         });
 
-        // Standard available upgrades
+        // Count occupied weapon & passive slots (5 Weapons + 5 Passives cap)
+        const activeWeaponsCount = Object.keys(this.gameScene.activeSkills).filter(id => SKILLS_DATABASE[id] && SKILLS_DATABASE[id].type === 'weapon').length;
+        const activePassivesCount = Object.keys(this.gameScene.activeSkills).filter(id => SKILLS_DATABASE[id] && SKILLS_DATABASE[id].type === 'passive').length;
+        const slotsBar = document.getElementById('hud-slots-info');
+        if (slotsBar) {
+            slotsBar.innerHTML = `⚔️ Оружие: ${activeWeaponsCount}/5 &nbsp;|&nbsp; 🛡️ Пассивки: ${activePassivesCount}/5`;
+        }
+
+        // Standard available upgrades respecting 5+5 slot cap
         const available = Object.values(SKILLS_DATABASE).filter(s => {
             if (s.type === 'evolution') return false;
             const curLvl = this.gameScene.activeSkills[s.id] || 0;
-            return curLvl < s.maxLevel;
+            if (curLvl >= s.maxLevel) return false;
+            if (curLvl === 0) {
+                if (s.type === 'weapon' && activeWeaponsCount >= 5) return false;
+                if (s.type === 'passive' && activePassivesCount >= 5) return false;
+            }
+            return true;
         });
 
         // Combine: Prioritize an evolution if available
@@ -1088,6 +1429,39 @@ class UIManager {
             if (!choices.includes(next)) {
                 choices.push(next);
             }
+        }
+
+        // Fallback infinite cards when all slots and levels are maxed
+        if (choices.length === 0) {
+            const fallbacks = [
+                { id: 'fallback_heal', icon: 'drop_heal', nameKey: 'fallback_heal_name', descKey: 'fallback_heal_desc', isFallback: true },
+                { id: 'fallback_coins', icon: 'drop_coin', nameKey: 'fallback_coins_name', descKey: 'fallback_coins_desc', isFallback: true }
+            ];
+            fallbacks.forEach(fb => {
+                const card = document.createElement('div');
+                card.className = 'upgrade-card';
+                card.innerHTML = `
+                    <div class="card-icon-wrap"><img src="assets/${fb.icon}.png" class="card-icon" /></div>
+                    <div class="card-details">
+                        <div class="card-title-row"><h4>${this.t(fb.nameKey)}</h4><span class="badge badge-new">БОНУС</span></div>
+                        <p class="card-desc">${this.t(fb.descKey)}</p>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    if (window.soundManager) window.soundManager.playClick();
+                    if (fb.id === 'fallback_coins') {
+                        this.gameScene.coins += 35;
+                    } else {
+                        this.gameScene.healPlayer(40);
+                        this.gameScene.xp += 20;
+                    }
+                    this.updateHUD();
+                    document.getElementById('modal-levelup').classList.add('hidden');
+                    this.gameScene.resumeGame();
+                });
+                container.appendChild(card);
+            });
+            return;
         }
 
         choices.forEach(skill => {
@@ -1168,10 +1542,17 @@ class UIManager {
             grantedItem = possibleEvos[0];
             this.gameScene.addOrUpgradeSkill(grantedItem.id);
         } else {
+            const activeWeaponsCount = Object.keys(this.gameScene.activeSkills).filter(id => SKILLS_DATABASE[id] && SKILLS_DATABASE[id].type === 'weapon').length;
+            const activePassivesCount = Object.keys(this.gameScene.activeSkills).filter(id => SKILLS_DATABASE[id] && SKILLS_DATABASE[id].type === 'passive').length;
             const available = Object.values(SKILLS_DATABASE).filter(s => {
                 if (s.type === 'evolution') return false;
                 const curLvl = this.gameScene.activeSkills[s.id] || 0;
-                return curLvl < s.maxLevel;
+                if (curLvl >= s.maxLevel) return false;
+                if (curLvl === 0) {
+                    if (s.type === 'weapon' && activeWeaponsCount >= 5) return false;
+                    if (s.type === 'passive' && activePassivesCount >= 5) return false;
+                }
+                return true;
             });
             if (available.length > 0) {
                 grantedItem = available[Math.floor(Math.random() * available.length)];
@@ -1277,7 +1658,12 @@ class UIManager {
         const secs = (this.gameScene.survivalTime % 60).toString().padStart(2, '0');
         document.getElementById('go-time').innerText = `${mins}:${secs}`;
         document.getElementById('go-kills').innerText = `${this.gameScene.kills}`;
-        document.getElementById('go-coins').innerHTML = `${this.gameScene.coins} <img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" />`;
+
+        // Guaranteed run bonus (time + kills) so even short runs reward progression!
+        const runBonusCoins = Math.floor(this.gameScene.survivalTime / 60) * 15 + Math.floor(this.gameScene.kills / 8);
+        this.gameScene.coins += runBonusCoins;
+        const bonusNote = runBonusCoins > 0 ? ` (+${runBonusCoins} бонус)` : '';
+        document.getElementById('go-coins').innerHTML = `${this.gameScene.coins} <img src="assets/ui_coin.png" class="ui-coin-icon" alt="Coins" />${bonusNote}`;
         this.renderDamageStats('go-damage-stats');
 
         this.totalCoins += this.gameScene.coins;
@@ -1430,11 +1816,13 @@ class UIManager {
 
         // Don't toggle pause if blocking modal is active
         const lvlModal = document.getElementById('modal-levelup');
+        const relicModal = document.getElementById('modal-relic');
         const chestModal = document.getElementById('modal-chest');
         const goModal = document.getElementById('modal-gameover');
         const vicModal = document.getElementById('modal-victory');
         const cutscene = document.getElementById('cutscene-overlay');
         if (lvlModal && !lvlModal.classList.contains('hidden')) return;
+        if (relicModal && !relicModal.classList.contains('hidden')) return;
         if (chestModal && !chestModal.classList.contains('hidden')) return;
         if (goModal && !goModal.classList.contains('hidden')) return;
         if (vicModal && !vicModal.classList.contains('hidden')) return;

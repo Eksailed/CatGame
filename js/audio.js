@@ -361,8 +361,9 @@ class SoundManager {
         this.playTone(120, 'triangle', 0.25, 0.35, -80);
     }
 
-    // Upbeat looping 8-bit background music
-    startMusic() {
+    // Upbeat looping 8-bit background music with dynamic intensity
+    startMusic(intensity = 'normal') {
+        this.musicIntensity = intensity;
         if (this.musicPlaying) return;
         this.musicPlaying = true;
         this.init();
@@ -374,25 +375,44 @@ class SoundManager {
         ];
 
         let beat = 0;
-        const tempoMs = 180;
+        const stepMusic = () => {
+            if (!this.musicPlaying) return;
+            const tempoMs = this.musicIntensity === 'evac' ? 125 : this.musicIntensity === 'boss' ? 145 : 180;
+            if (!this.muted && this.ctx && this.ctx.state === 'running') {
+                const bFreq = bassNotes[Math.floor((beat % 16) / 2)];
+                if (beat % 2 === 0 || this.musicIntensity !== 'normal') {
+                    this.playTone(bFreq, 'triangle', 0.14, this.musicIntensity === 'normal' ? 0.08 : 0.1, 0);
+                }
 
-        this.musicTimer = setInterval(() => {
-            if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-
-            // Bass note
-            const bFreq = bassNotes[Math.floor((beat % 16) / 2)];
-            if (beat % 2 === 0) {
-                this.playTone(bFreq, 'triangle', 0.15, 0.08, 0);
+                const lFreq = leadNotes[beat % leadNotes.length];
+                if (lFreq > 0) {
+                    const pitchMult = this.musicIntensity === 'evac' ? 1.122 : 1.0;
+                    this.playTone(lFreq * pitchMult, this.musicIntensity === 'boss' ? 'sawtooth' : 'sine', 0.11, 0.05, 0);
+                }
+                beat = (beat + 1) % 64;
             }
+            this.musicTimer = setTimeout(stepMusic, tempoMs);
+        };
+        stepMusic();
+    }
 
-            // Lead note
-            const lFreq = leadNotes[beat % leadNotes.length];
-            if (lFreq > 0) {
-                this.playTone(lFreq, 'sine', 0.12, 0.05, 0);
-            }
+    setMusicIntensity(intensity) {
+        this.musicIntensity = intensity || 'normal';
+    }
 
-            beat = (beat + 1) % 64;
-        }, tempoMs);
+    playCrit() {
+        this.playTone(1046.5, 'triangle', 0.07, 0.22, 320);
+    }
+
+    playPerfectDodge() {
+        this.playTone(880, 'sine', 0.12, 0.24, 440);
+        setTimeout(() => this.playTone(1318.5, 'triangle', 0.15, 0.2, 200), 60);
+    }
+
+    playRelicSelect() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 'triangle', 0.16, 0.25, 40), i * 70);
+        });
     }
 
     // Evacuation Radio & Siren Alarm
@@ -451,6 +471,7 @@ class SoundManager {
     stopMusic() {
         this.musicPlaying = false;
         if (this.musicTimer) {
+            clearTimeout(this.musicTimer);
             clearInterval(this.musicTimer);
             this.musicTimer = null;
         }

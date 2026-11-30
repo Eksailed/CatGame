@@ -23,6 +23,7 @@ class BootScene extends Phaser.Scene {
         this.load.image('cat_barsik', 'assets/cat_barsik.png' + V);
         this.load.image('cat_murzik', 'assets/cat_murzik.png' + V);
         this.load.image('cat_pukhlyash', 'assets/cat_pukhlyash.png' + V);
+        this.load.image('cat_ramzes', 'assets/cat_ramzes.png' + V);
 
         // Animated Heroes Spritesheets
         this.load.spritesheet('cat_barsik_run', 'assets/cat_barsik_run.png' + V, { frameWidth: 64, frameHeight: 64 });
@@ -36,6 +37,10 @@ class BootScene extends Phaser.Scene {
         this.load.spritesheet('cat_pukhlyash_run', 'assets/cat_pukhlyash_run.png' + V, { frameWidth: 64, frameHeight: 64 });
         this.load.spritesheet('cat_pukhlyash_idle', 'assets/cat_pukhlyash_idle.png' + V, { frameWidth: 64, frameHeight: 64 });
         this.load.image('cat_pukhlyash_hurt', 'assets/cat_pukhlyash_hurt.png' + V);
+
+        this.load.spritesheet('cat_ramzes_run', 'assets/cat_ramzes_run.png' + V, { frameWidth: 64, frameHeight: 64 });
+        this.load.spritesheet('cat_ramzes_idle', 'assets/cat_ramzes_idle.png' + V, { frameWidth: 64, frameHeight: 64 });
+        this.load.image('cat_ramzes_hurt', 'assets/cat_ramzes_hurt.png' + V);
         
         // Obstacles & Interactive World Objects
         this.load.image('obstacle_crate', 'assets/obstacle_crate.png' + V);
@@ -54,6 +59,7 @@ class BootScene extends Phaser.Scene {
         this.load.image('enemy_cucumber', 'assets/enemy_cucumber.png' + V);
         this.load.image('enemy_pigeon', 'assets/enemy_pigeon.png' + V);
         this.load.image('enemy_spitter', 'assets/enemy_spitter.png' + V);
+        this.load.image('enemy_kamikaze', 'assets/enemy_kamikaze.png' + V);
         this.load.image('boss_vacuum', 'assets/boss_vacuum.png' + V);
         this.load.image('boss_bulldozer', 'assets/boss_bulldozer.png' + V);
 
@@ -62,6 +68,7 @@ class BootScene extends Phaser.Scene {
         this.load.spritesheet('enemy_cucumber_hop', 'assets/enemy_cucumber_hop.png' + V, { frameWidth: 48, frameHeight: 48 });
         this.load.spritesheet('enemy_pigeon_fly', 'assets/enemy_pigeon_fly.png' + V, { frameWidth: 48, frameHeight: 48 });
         this.load.spritesheet('enemy_spitter_walk', 'assets/enemy_spitter_walk.png' + V, { frameWidth: 48, frameHeight: 48 });
+        this.load.spritesheet('enemy_kamikaze_walk', 'assets/enemy_kamikaze_walk.png' + V, { frameWidth: 48, frameHeight: 48 });
         this.load.spritesheet('boss_vacuum_move', 'assets/boss_vacuum_move.png' + V, { frameWidth: 80, frameHeight: 80 });
         this.load.spritesheet('boss_bulldozer_move', 'assets/boss_bulldozer_move.png' + V, { frameWidth: 96, frameHeight: 96 });
 
@@ -131,7 +138,7 @@ class BootScene extends Phaser.Scene {
             this.anims.create({ key, frames, frameRate, repeat });
         };
 
-        ['barsik', 'murzik', 'pukhlyash'].forEach(heroId => {
+        ['barsik', 'murzik', 'pukhlyash', 'ramzes'].forEach(heroId => {
             safeCreateAnim(`${heroId}_run`, this.anims.generateFrameNumbers(`cat_${heroId}_run`, { start: 0, end: 3 }), 10, -1);
             safeCreateAnim(`${heroId}_idle`, this.anims.generateFrameNumbers(`cat_${heroId}_idle`, { start: 0, end: 1 }), 3, -1);
         });
@@ -142,6 +149,7 @@ class BootScene extends Phaser.Scene {
             { key: 'cucumber_hop', sheet: 'enemy_cucumber_hop', start: 0, end: 3, rate: 8, repeat: -1 },
             { key: 'pigeon_fly', sheet: 'enemy_pigeon_fly', start: 0, end: 3, rate: 10, repeat: -1 },
             { key: 'spitter_walk', sheet: 'enemy_spitter_walk', start: 0, end: 3, rate: 8, repeat: -1 },
+            { key: 'kamikaze_walk', sheet: 'enemy_kamikaze_walk', start: 0, end: 3, rate: 14, repeat: -1 },
             { key: 'vacuum_move', sheet: 'boss_vacuum_move', start: 0, end: 3, rate: 8, repeat: -1 },
             { key: 'bulldozer_move', sheet: 'boss_bulldozer_move', start: 0, end: 3, rate: 8, repeat: -1 },
             { key: 'valerian_spin', sheet: 'proj_valerian_spin', start: 0, end: 7, rate: 18, repeat: -1 },
@@ -185,11 +193,11 @@ class GameScene extends Phaser.Scene {
         this.speed = this.baseSpeed;
         this.damageMultiplier = 1 + (this.metaTalents.dmg * 0.1);
         this.greedMultiplier = (1 + (this.metaTalents.greed * 0.2)) * (this.modeConfig.coinMult || 1.0) * (this.isHardcoreHero ? 1.5 : 1.0);
-        this.pickupRadius = 110 * (1 + this.metaTalents.magnet * 0.25);
+        this.pickupRadius = 130 * (1 + this.metaTalents.magnet * 0.25);
         this.attackSpeedMultiplier = 1.0;
         this.damageReduction = 0;
 
-        // Run progression
+        // Run progression & Relics / Crits / Skins
         this.level = 1;
         this.xp = 0;
         this.xpNeeded = 25;
@@ -202,20 +210,41 @@ class GameScene extends Phaser.Scene {
         this.freezeTimer = 0;
         this.activeBoss = null;
         this.damageStats = {};
+        this.runKillsByType = {};
         this.comboCount = 0;
         this.comboTimer = 0;
         this.bestCombo = 0;
+        this.activeRelics = [];
+        this.critChance = 0.08;
+        this.critMultiplier = 1.85;
+        this.lastCritSoundAt = 0;
+        this.valerianFrenzyTimer = 0;
+        this.selectedSkinId = window.selectedSkinId || 'none';
+        this.activeBoosters = window.activeBoosters || {};
+        this.boosterMagnetTimer = this.activeBoosters.start_magnet ? 60000 : 0;
 
         // Dash & Ultimate Abilities
         this.dashCooldownTime = 2600;
+        this.dashMaxCharges = 1;
+        this.dashCharges = 1;
+        this.dashRechargeTimer = 0;
         this.lastDashTime = -3000;
         this.isDashing = false;
         this.dashDuration = 220;
         this.dashSpeedMultiplier = 3.2;
+        this.perfectDodgeCooldown = 0;
 
         this.ultCooldownTime = 18000;
+        this.ultRemainingCd = 0;
         this.lastUltTime = -20000;
         this.ultHasteTimer = 0;
+
+        // Arena special features (Fountain, Manholes, Factory Traps, Shrine Event)
+        this.manholePositions = [];
+        this.fountainRing = null;
+        this.fountainCooldown = 0;
+        this.factoryTraps = [];
+        this.shrineEvent = null;
 
         // Active Skills & Evolutions
         this.activeSkills = {};
@@ -315,6 +344,18 @@ class GameScene extends Phaser.Scene {
         this.auraVisual.setDepth(9);
         this.auraVisual.setAlpha(0);
 
+        // Skin Cosmetic Hat on Player
+        this.playerHat = null;
+        if (this.selectedSkinId && this.selectedSkinId !== 'none' && typeof SKINS !== 'undefined') {
+            const skinObj = SKINS.find(s => s.id === this.selectedSkinId);
+            if (skinObj) {
+                this.playerHat = this.add.text(startX, startY - 26, skinObj.icon, { fontSize: '20px' }).setOrigin(0.5).setDepth(12);
+            }
+        }
+
+        // Arena-Specific Environment Features
+        this.setupArenaModeFeatures();
+
         // 5. Camera Follow
         this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
         this.cameras.main.setBounds(0, 0, this.arenaSize, this.arenaSize);
@@ -389,7 +430,45 @@ class GameScene extends Phaser.Scene {
             });
         }
 
+        if (this.activeBoosters && this.activeBoosters.start_lvl2) {
+            this.time.delayedCall(450, () => {
+                if (!this.isGameOver) this.addXp(this.xpNeeded);
+            });
+        }
+        if (this.boosterMagnetTimer > 0) {
+            this.recalculateStats();
+            this.time.delayedCall(900, () => {
+                this.showDamageText(this.player.x, this.player.y - 68, '🧲 БУСТЕР: МЕГА-МАГНИТ (60с)!', '#00e5ff');
+            });
+        }
+
         if (window.soundManager) window.soundManager.playMeow();
+    }
+
+    setupArenaModeFeatures() {
+        const darkness = document.getElementById('night-darkness-overlay');
+        if (darkness) {
+            if (this.selectedModeId === 'night_city') darkness.classList.remove('hidden');
+            else darkness.classList.add('hidden');
+        }
+
+        const c = this.arenaSize / 2;
+        if (this.selectedModeId === 'park') {
+            this.fountainRing = this.add.circle(c, c - 10, 145, 0x2ecc71, 0.14).setDepth(2);
+            this.fountainRing.setStrokeStyle(3, 0x2ecc71, 0.65);
+        } else if (this.selectedModeId === 'factory') {
+            const offsets = [[-360, -360], [360, -360], [-360, 360], [360, 360]];
+            offsets.forEach(([ox, oy], idx) => {
+                const tx = c + ox;
+                const ty = c + oy;
+                const gfx = this.add.circle(tx, ty, 85, 0x555555, 0.25).setDepth(2);
+                gfx.setStrokeStyle(3, 0xf39c12, 0.65);
+                this.factoryTraps.push({
+                    x: tx, y: ty, radius: 85, gfx,
+                    timer: idx * 2500, state: 'idle' // idle -> warn -> active
+                });
+            });
+        }
     }
 
     setupBoundaryWalls() {
@@ -436,6 +515,7 @@ class GameScene extends Phaser.Scene {
             const decal = this.add.image(mx, my, 'decal_manhole');
             decal.setDepth(1);
             decal.setAlpha(0.9);
+            this.manholePositions.push({ x: mx, y: my });
         }
     }
 
@@ -629,7 +709,14 @@ class GameScene extends Phaser.Scene {
     }
 
     handleEnemyProjectilePlayerHit(player, proj) {
-        if (!proj.active || this.invulnerableTimer > 0 || this.isGameOver) return;
+        if (!proj.active || this.isGameOver) return;
+        if (this.invulnerableTimer > 0) {
+            if (this.isDashing) {
+                proj.destroy();
+                this.triggerPerfectDodge();
+            }
+            return;
+        }
         const px = proj.x;
         const py = proj.y;
         const rawDmg = proj.damage || 22;
@@ -638,18 +725,39 @@ class GameScene extends Phaser.Scene {
         this.applyPlayerDamage(rawDmg, px, py, true, false);
     }
 
+    triggerPerfectDodge() {
+        if (this.perfectDodgeCooldown > 0) return;
+        this.perfectDodgeCooldown = 1500;
+        if (this.dashCharges < this.dashMaxCharges) {
+            this.dashCharges++;
+        } else {
+            this.dashRechargeTimer = Math.max(0, this.dashRechargeTimer - this.dashCooldownTime * 0.5);
+        }
+        this.ultRemainingCd = Math.max(0, this.ultRemainingCd - 3000);
+        this.cameras.main.flash(110, 255, 225, 90, false);
+        if (window.soundManager && typeof window.soundManager.playPerfectDodge === 'function') {
+            window.soundManager.playPerfectDodge();
+        }
+        this.showDamageText(this.player.x, this.player.y - 52, '✨ ИДЕАЛЬНЫЙ УКЛОН! ✨', '#ffd700');
+    }
+
     applyPlayerDamage(rawDmg, sourceX, sourceY, isAcid = false, isBoss = false) {
         if (this.invulnerableTimer > 0 || this.isGameOver) return;
 
-        const actualDmg = Math.max(3, Math.round(rawDmg * (1 - this.damageReduction)));
+        const actualDmg = Math.max(2, Math.round(rawDmg * (1 - this.damageReduction)));
         this.hp -= actualDmg;
-        this.invulnerableTimer = 380; // Crisp 380ms grace period so swarms are dangerous
+        this.invulnerableTimer = isBoss ? 800 : 650; // Generous grace period against crowd burst
 
-        // 1. Cat Visual Reactions: Red Flash, Hurt Frame & Squish
-        this.player.setTint(0xff1111);
-        this.player.hurtTimer = 220;
+        // 1. Cat Visual Reactions: Brief Red Flash, Hurt Frame & Squish
+        this.player.setTint(0xff3333);
+        this.player.hurtTimer = 200;
         this.player.anims.stop();
         this.player.setTexture(`cat_${this.selectedHeroId}_hurt`);
+        this.time.delayedCall(210, () => {
+            if (this.player && this.player.active && this.player.hurtTimer <= 0) {
+                this.player.clearTint();
+            }
+        });
         this.tweens.add({
             targets: this.player,
             scaleX: 1.4,
@@ -816,12 +924,12 @@ class GameScene extends Phaser.Scene {
 
     tryDash() {
         if (this.isGameOver || this.isPaused || this.isDashing) return;
-        const now = this.time.now;
-        if (now - this.lastDashTime < this.dashCooldownTime) return;
+        if (this.dashCharges <= 0) return;
 
-        this.lastDashTime = now;
+        this.dashCharges--;
+        this.lastDashTime = this.time.now;
         this.isDashing = true;
-        this.invulnerableTimer = this.dashDuration + 100;
+        this.invulnerableTimer = Math.max(this.invulnerableTimer, this.dashDuration + 100);
 
         if (window.soundManager) window.soundManager.playDash();
 
@@ -834,8 +942,6 @@ class GameScene extends Phaser.Scene {
         this.time.delayedCall(this.dashDuration, () => {
             this.isDashing = false;
         });
-
-        if (window.uiManager) window.uiManager.onDashUsed(this.dashCooldownTime);
     }
 
     detonateTntBarrel(bx, by) {
@@ -865,10 +971,11 @@ class GameScene extends Phaser.Scene {
 
     tryUltimate() {
         if (this.isGameOver || this.isPaused) return;
-        const now = this.time.now;
-        if (now - this.lastUltTime < this.ultCooldownTime) return;
+        if (this.ultRemainingCd > 0) return;
 
-        this.lastUltTime = now;
+        const batteryMult = this.activeRelics.includes('ult_battery') ? 0.70 : 1.0;
+        this.ultRemainingCd = Math.round(this.ultCooldownTime * batteryMult);
+        this.lastUltTime = this.time.now;
         if (window.soundManager && typeof window.soundManager.playUlt === 'function') {
             window.soundManager.playUlt();
         }
@@ -921,6 +1028,31 @@ class GameScene extends Phaser.Scene {
                     if (yarn && yarn.active) yarn.destroy();
                 });
             }
+        } else if (this.selectedHeroId === 'ramzes') {
+            // Ramzes Ult: 6 Orbital Solar Laser Strikes on strongest nearby enemies
+            this.showDamageText(px, py - 50, '☀️ СОЛНЕЧНЫЙ ГНЕВ! ☀️', '#ffd700');
+            const enemies = this.enemies.getChildren().filter(e => e.active).sort((a, b) => b.hp - a.hp);
+            const dmg = Math.round(135 * this.damageMultiplier * (1 + (this.level - 1) * 0.1));
+            for (let i = 0; i < 6; i++) {
+                this.time.delayedCall(i * 90, () => {
+                    if (this.isGameOver || this.isPaused) return;
+                    const t = enemies[i % Math.max(1, enemies.length)];
+                    const tx = (t && t.active) ? t.x : px + Phaser.Math.Between(-260, 260);
+                    const ty = (t && t.active) ? t.y : py + Phaser.Math.Between(-220, 220);
+
+                    const beam = this.add.rectangle(tx, ty - 220, 34, 440, 0xffd700, 0.85).setDepth(16);
+                    const ring = this.add.circle(tx, ty, 78, 0xff9f43, 0.5).setDepth(15);
+                    if (window.soundManager) window.soundManager.playLaser();
+
+                    this.enemies.getChildren().forEach(e => {
+                        if (!e || !e.active) return;
+                        if (Phaser.Math.Distance.Between(tx, ty, e.x, e.y) <= 95) {
+                            this.damageEnemy(e, dmg, 'ult_hero', 0.25);
+                        }
+                    });
+                    this.tweens.add({ targets: [beam, ring], alpha: 0, duration: 280, onComplete: () => { beam.destroy(); ring.destroy(); } });
+                });
+            }
         } else {
             // Pukhlyash Ult: Mega Belly Slam (AoE stun/knockback + 15% heal)
             this.showDamageText(px, py - 50, '💥 МЕГА-ТОПОТ! 💥', '#2ecc71');
@@ -946,10 +1078,6 @@ class GameScene extends Phaser.Scene {
                 }
             });
             this.healPlayer(Math.max(15, Math.round(this.maxHp * 0.15)));
-        }
-
-        if (window.uiManager && typeof window.uiManager.onUltUsed === 'function') {
-            window.uiManager.onUltUsed(this.ultCooldownTime);
         }
     }
 
@@ -996,10 +1124,26 @@ class GameScene extends Phaser.Scene {
             this.spawnPigeonSwarmEvent();
         }
 
+        // Shrine Capture Mini-Event every 90s
+        if (this.survivalTime >= 90 && this.survivalTime % 90 === 0 && !this.shrineEvent) {
+            this.startShrineEvent();
+        }
+
+        // Arena-specific second tick mechanics (Park fountain regen / Night City manhole spawns)
+        this.updateArenaSecondTick();
+
         // Check Boss status
         if (this.activeBoss && (!this.activeBoss.active || this.activeBoss.hp <= 0)) {
             this.activeBoss = null;
             if (window.uiManager) window.uiManager.hideBossBar();
+        }
+
+        // Dynamic music intensity
+        if (window.soundManager && typeof window.soundManager.setMusicIntensity === 'function') {
+            const intensity = (this.evacTriggered && !this.evacCompleted && !this.isEndlessMode)
+                ? 'evac'
+                : (this.activeBoss && this.activeBoss.active ? 'boss' : 'normal');
+            window.soundManager.setMusicIntensity(intensity);
         }
 
         // Evacuation Progression: Helicopter rescue triggers based on hero target time
@@ -1068,6 +1212,34 @@ class GameScene extends Phaser.Scene {
         if (this.ultHasteTimer > 0) {
             this.ultHasteTimer -= delta;
         }
+        if (this.perfectDodgeCooldown > 0) {
+            this.perfectDodgeCooldown = Math.max(0, this.perfectDodgeCooldown - delta);
+        }
+        if (this.valerianFrenzyTimer > 0) {
+            this.valerianFrenzyTimer = Math.max(0, this.valerianFrenzyTimer - delta);
+            if (this.valerianFrenzyTimer <= 0) {
+                this.recalculateStats();
+            }
+        }
+        if (this.boosterMagnetTimer > 0) {
+            this.boosterMagnetTimer = Math.max(0, this.boosterMagnetTimer - delta);
+            if (this.boosterMagnetTimer <= 0) {
+                this.recalculateStats();
+            }
+        }
+        if (this.dashCharges < this.dashMaxCharges) {
+            this.dashRechargeTimer -= delta;
+            if (this.dashRechargeTimer <= 0) {
+                this.dashCharges++;
+                this.dashRechargeTimer = this.dashCharges < this.dashMaxCharges ? this.dashCooldownTime : 0;
+            }
+        }
+        if (this.ultRemainingCd > 0) {
+            this.ultRemainingCd = Math.max(0, this.ultRemainingCd - delta);
+        }
+        if (window.uiManager && typeof window.uiManager.updateAbilityButtons === 'function') {
+            window.uiManager.updateAbilityButtons(this);
+        }
 
         // Combo decay
         if (this.comboTimer > 0) {
@@ -1118,7 +1290,7 @@ class GameScene extends Phaser.Scene {
         const distFromLastPos = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.lastPlayerPos.x, this.lastPlayerPos.y);
         if (distFromLastPos < 25) {
             this.afkTimer += delta;
-            if (this.afkTimer > 2500 && !this.isAfkEnraged) {
+            if (this.afkTimer > 5500 && !this.isAfkEnraged) {
                 this.isAfkEnraged = true;
                 if (window.soundManager) window.soundManager.playEnrage();
                 this.showDamageText(this.player.x, this.player.y - 45, '⚠️ НЕ СТОЙ! ВРАГИ В ЯРОСТИ! ⚠️', '#ff2222');
@@ -1138,6 +1310,7 @@ class GameScene extends Phaser.Scene {
         if (this.player.hurtTimer > 0) {
             this.player.hurtTimer -= delta;
             if (this.player.hurtTimer <= 0) {
+                this.player.clearTint();
                 if (vx !== 0 || vy !== 0) {
                     this.player.play(`${this.selectedHeroId}_run`, true);
                 } else {
@@ -1168,13 +1341,19 @@ class GameScene extends Phaser.Scene {
             this.auraVisual.rotation += 0.025;
         }
 
-        // Ground shadow follows player
+        // Ground shadow & cosmetic hat follow player
         if (this.playerShadow && this.playerShadow.active) {
             this.playerShadow.setPosition(this.player.x, this.player.y + 18);
         }
+        if (this.playerHat) {
+            this.playerHat.x = this.player.x;
+            this.playerHat.y = this.player.y - 24 + Math.sin(time / 180) * 1.5;
+        }
 
-        // Update ground puddles (Valerian)
+        // Update ground puddles (Valerian), Factory Steam Traps & Shrine Mini-Event
         this.updateValerianPuddles(time, delta);
+        this.updateArenaTraps(delta);
+        this.updateShrineEvent(delta);
 
         // 2. Weapon firing loops
         this.updateWeapons(time);
@@ -1260,6 +1439,21 @@ class GameScene extends Phaser.Scene {
             g.lineBetween(ax, ay, ax + Math.cos(ang) * 14, ay + Math.sin(ang) * 14);
         } else if (this.poiIndicator) {
             this.poiIndicator.clear();
+        }
+
+        // 9. Night City radial flashlight darkness overlay & Minimap Radar
+        if (this.selectedModeId === 'night_city') {
+            const darkness = document.getElementById('night-darkness-overlay');
+            if (darkness && !darkness.classList.contains('hidden')) {
+                const cam = this.cameras.main;
+                const sx = ((this.player.x - cam.worldView.x) / Math.max(1, cam.worldView.width)) * 100;
+                const sy = ((this.player.y - cam.worldView.y) / Math.max(1, cam.worldView.height)) * 100;
+                darkness.style.setProperty('--light-x', `${sx.toFixed(1)}%`);
+                darkness.style.setProperty('--light-y', `${sy.toFixed(1)}%`);
+            }
+        }
+        if (window.uiManager && typeof window.uiManager.updateMinimap === 'function') {
+            window.uiManager.updateMinimap(this);
         }
     }
 
@@ -1486,8 +1680,12 @@ class GameScene extends Phaser.Scene {
         const oy = fromY !== null ? fromY : this.player.y;
         let closest = null;
         let minDist = maxDist;
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
             const d = Phaser.Math.Distance.Between(ox, oy, e.x, e.y);
             if (d < minDist) {
                 minDist = d;
@@ -1592,8 +1790,12 @@ class GameScene extends Phaser.Scene {
             ease: 'Power1'
         });
 
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
             const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y);
             if (dist <= radius) {
                 this.damageEnemy(e, dmg, 'aura');
@@ -1621,8 +1823,12 @@ class GameScene extends Phaser.Scene {
             ease: 'Power1'
         });
 
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
             const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y);
             if (dist <= radius) {
                 this.damageEnemy(e, dmg, 'evo_dome');
@@ -1680,6 +1886,7 @@ class GameScene extends Phaser.Scene {
         slipper.pierce = 4;
         slipper.hitEnemies = new Set();
         slipper.isSlipper = true;
+        slipper.bonusCrit = 0.15;
         slipper.sourceId = 'slipper';
 
         const spd = 400;
@@ -2025,12 +2232,16 @@ class GameScene extends Phaser.Scene {
                     }
                 });
 
-                // Self-damage: Player takes toxic damage when standing in the valerian puddle!
+                // Valerian Frenzy: standing in the puddle empowers the cat (+22% speed, +20% attack speed, zero self-damage)
                 if (this.player && this.player.active) {
                     const distToPlayer = Phaser.Math.Distance.Between(p.x, p.y, this.player.x, this.player.y);
                     if (distToPlayer <= p.radius) {
-                        const puddleSelfDmg = p.isEvo ? 14 : 8;
-                        this.applyPlayerDamage(puddleSelfDmg, p.x, p.y, true, false);
+                        const wasFrenzied = this.valerianFrenzyTimer > 0;
+                        this.valerianFrenzyTimer = 550;
+                        if (!wasFrenzied) {
+                            this.recalculateStats();
+                            this.showDamageText(this.player.x, this.player.y - 38, '🌿 ФОРСАЖ!', '#2ecc71');
+                        }
                     }
                 }
             }
@@ -2115,16 +2326,6 @@ class GameScene extends Phaser.Scene {
                 this.damageEnemy(e, dmg, 'meow_mine');
             }
         });
-
-        // Self-damage: Player caught in the bomb explosion radius takes damage & knockback!
-        if (this.player && this.player.active) {
-            const distToPlayer = Phaser.Math.Distance.Between(mx, my, this.player.x, this.player.y);
-            if (distToPlayer <= blastRadius) {
-                const proximityFactor = 1 - (distToPlayer / blastRadius) * 0.4;
-                const bombSelfDmg = Math.round((dmg * 0.45) * proximityFactor);
-                this.applyPlayerDamage(Math.max(12, bombSelfDmg), mx, my, false, true);
-            }
-        }
     }
 
     fireClusterBombs() {
@@ -2184,7 +2385,8 @@ class GameScene extends Phaser.Scene {
         const py = this.player.y;
         const zapRange = 260;
         const count = 2 + Math.min(3, level);
-        const dmg = (SKILLS_DATABASE.static_fur.baseDamage + (level - 1) * SKILLS_DATABASE.static_fur.damagePerLevel) * this.damageMultiplier;
+        const baseDmg = SKILLS_DATABASE.static_fur.baseDamage ?? SKILLS_DATABASE.static_fur.damage ?? 40;
+        const dmg = (baseDmg + (level - 1) * (SKILLS_DATABASE.static_fur.damagePerLevel || 15)) * this.damageMultiplier;
 
         const candidates = [];
         this.enemies.getChildren().forEach(e => {
@@ -2228,7 +2430,7 @@ class GameScene extends Phaser.Scene {
         if (proj.hitEnemies && proj.hitEnemies.has(enemy)) return;
 
         if (proj.hitEnemies) proj.hitEnemies.add(enemy);
-        this.damageEnemy(enemy, proj.damage, proj.sourceId || 'other');
+        this.damageEnemy(enemy, proj.damage, proj.sourceId || 'other', proj.bonusCrit || 0);
 
         if (proj.isYarn && proj.bouncesLeft > 0) {
             proj.bouncesLeft--;
@@ -2261,7 +2463,12 @@ class GameScene extends Phaser.Scene {
     }
 
     handlePlayerEnemyCollision(player, enemy) {
-        if (!enemy.active || this.invulnerableTimer > 0 || this.isGameOver) return;
+        if (!enemy.active || this.isGameOver) return;
+        if (this.isDashing) {
+            this.triggerPerfectDodge();
+            return;
+        }
+        if (this.invulnerableTimer > 0) return;
 
         const rawDmg = enemy.damage || 12;
         this.applyPlayerDamage(rawDmg, enemy.x, enemy.y, false, enemy.isBoss);
@@ -2276,15 +2483,31 @@ class GameScene extends Phaser.Scene {
         });
     }
 
-    damageEnemy(enemy, amount, sourceId = 'other') {
-        if (!enemy.active) return;
+    damageEnemy(enemy, amount, sourceId = 'other', bonusCrit = 0) {
+        if (!enemy || !enemy.active) return;
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        if (!Number.isFinite(enemy.hp)) {
+            this.killEnemy(enemy);
+            return;
+        }
 
-        const actualDmg = Math.min(enemy.hp, amount);
-        enemy.hp -= amount;
+        const totalCrit = Math.min(0.85, (this.critChance || 0) + bonusCrit);
+        const isCrit = Math.random() < totalCrit;
+        const finalAmount = isCrit ? amount * (this.critMultiplier || 1.75) : amount;
+
+        const actualDmg = Math.min(enemy.hp, finalAmount);
+        enemy.hp -= finalAmount;
         if (sourceId && actualDmg > 0) {
             this.damageStats[sourceId] = (this.damageStats[sourceId] || 0) + Math.round(actualDmg);
         }
-        this.showDamageText(enemy.x, enemy.y - 20, Math.round(amount), '#ffffff');
+        if (isCrit) {
+            this.showDamageText(enemy.x, enemy.y - 24, `💥 ${Math.round(finalAmount)}!`, '#ffd700', '22px');
+            if (window.soundManager && typeof window.soundManager.playCrit === 'function') {
+                window.soundManager.playCrit();
+            }
+        } else {
+            this.showDamageText(enemy.x, enemy.y - 20, Math.round(finalAmount), '#ffffff');
+        }
 
         enemy.setTint(0xff5555);
         this.time.delayedCall(80, () => {
@@ -2301,7 +2524,7 @@ class GameScene extends Phaser.Scene {
 
         if (window.soundManager) window.soundManager.playEnemyHit();
 
-        if (enemy.hp <= 0) {
+        if (!Number.isFinite(enemy.hp) || enemy.hp <= 0) {
             this.killEnemy(enemy);
         }
     }
@@ -2354,8 +2577,30 @@ class GameScene extends Phaser.Scene {
             enemy.hpBarGraphics.destroy();
             enemy.hpBarGraphics = null;
         }
+        if (enemy.detonationGfx) {
+            enemy.detonationGfx.destroy();
+            enemy.detonationGfx = null;
+        }
+        if (enemy.patternGfx) {
+            enemy.patternGfx.destroy();
+            enemy.patternGfx = null;
+        }
 
         this.kills++;
+        const eType = enemy.enemyType || 'mouse';
+        if (this.runKillsByType) {
+            this.runKillsByType[eType] = (this.runKillsByType[eType] || 0) + 1;
+        }
+        if (this.ultRemainingCd > 0) {
+            this.ultRemainingCd = Math.max(0, this.ultRemainingCd - 180);
+        }
+        if (this.activeRelics && this.activeRelics.includes('vampire')) {
+            this.vampireKillCounter = (this.vampireKillCounter || 0) + 1;
+            if (this.vampireKillCounter >= 10) {
+                this.vampireKillCounter = 0;
+                this.healPlayer(2);
+            }
+        }
         this.comboCount++;
         this.comboTimer = 3200;
         if (this.comboCount > this.bestCombo) this.bestCombo = this.comboCount;
@@ -2406,10 +2651,11 @@ class GameScene extends Phaser.Scene {
                 mag.dropType = 'drop_magnet_all';
                 mag.body.setSize(28, 28);
             }
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < 4; i++) {
                 const coin = this.drops.create(ex + Phaser.Math.Between(-25, 25), ey + Phaser.Math.Between(-25, 25), 'drop_coin');
                 coin.setDepth(5);
                 coin.dropType = 'drop_coin';
+                coin.coinBaseVal = 5;
                 coin.body.setSize(20, 20);
             }
         } else {
@@ -2439,21 +2685,24 @@ class GameScene extends Phaser.Scene {
         const roll = Math.random();
         let type = 'drop_xp';
 
-        if (roll < 0.18) {
+        if (roll < 0.24) {
             type = 'drop_coin';
-        } else if (roll < 0.28) {
+        } else if (roll < 0.35) {
             type = 'drop_heal';
-        } else if (roll < 0.31) {
-            type = 'drop_clock';
-        } else if (roll < 0.36) {
-            type = 'drop_bomb'; // 5% drop chance
         } else if (roll < 0.38) {
+            type = 'drop_clock';
+        } else if (roll < 0.43) {
+            type = 'drop_bomb'; // 5% drop chance
+        } else if (roll < 0.45) {
             type = 'drop_magnet_all'; // 2% arena-wide magnet
         }
 
         const drop = this.drops.create(x, y, type);
         drop.setDepth(5);
         drop.dropType = type;
+        if (type === 'drop_coin') {
+            drop.coinBaseVal = isBoss ? 5 : Phaser.Math.Between(2, 3);
+        }
         drop.body.setSize(20, 20);
 
         drop.setScale(0.2);
@@ -2487,6 +2736,7 @@ class GameScene extends Phaser.Scene {
         if (!drop.active) return;
 
         const type = drop.dropType;
+        const coinBaseVal = drop.coinBaseVal || Phaser.Math.Between(2, 3);
         drop.destroy();
 
         if (type === 'drop_chest') {
@@ -2498,9 +2748,12 @@ class GameScene extends Phaser.Scene {
 
         if (type === 'drop_xp') {
             this.addXp(12);
+            if (this.ultRemainingCd > 0) {
+                this.ultRemainingCd = Math.max(0, this.ultRemainingCd - 80);
+            }
             if (window.soundManager) window.soundManager.playXpPickup();
         } else if (type === 'drop_coin') {
-            const coinVal = Math.round(1 * this.greedMultiplier);
+            const coinVal = Math.max(1, Math.round(coinBaseVal * this.greedMultiplier));
             this.coins += coinVal;
             this.showDamageText(this.player.x, this.player.y - 25, `+${coinVal} ★`, '#f1c40f');
             if (window.soundManager) window.soundManager.playCoinPickup();
@@ -2585,8 +2838,12 @@ class GameScene extends Phaser.Scene {
         }
 
         // Damage enemies in small blast area
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
             const dist = Phaser.Math.Distance.Between(centerX, centerY, e.x, e.y);
             if (dist <= blastRadius) {
                 const pushAng = Phaser.Math.Angle.Between(centerX, centerY, e.x, e.y);
@@ -2621,8 +2878,33 @@ class GameScene extends Phaser.Scene {
         if (window.soundManager) window.soundManager.playLevelUp();
         this.pauseGame();
         if (window.uiManager) {
-            window.uiManager.showLevelUpModal();
+            if ((this.level === 3 || this.level === 10) && typeof window.uiManager.showRelicModal === 'function') {
+                this.pendingLevelUpAfterRelic = true;
+                window.uiManager.showRelicModal();
+            } else {
+                window.uiManager.showLevelUpModal();
+            }
         }
+    }
+
+    applyRelic(relicId) {
+        if (!Array.isArray(this.activeRelics)) this.activeRelics = [];
+        if (!this.activeRelics.includes(relicId)) {
+            this.activeRelics.push(relicId);
+        }
+        if (relicId === 'double_dash') {
+            this.dashMaxCharges = 2;
+            this.dashCharges = 2;
+            this.dashRechargeTimer = 0;
+        }
+        this.recalculateStats();
+        if (relicId === 'glass_cannon') {
+            this.hp = Math.min(this.hp, this.maxHp);
+        }
+        if (window.soundManager && typeof window.soundManager.playRelicSelect === 'function') {
+            window.soundManager.playRelicSelect();
+        }
+        if (window.uiManager) window.uiManager.updateHUD();
     }
 
     addOrUpgradeSkill(skillId) {
@@ -2651,19 +2933,32 @@ class GameScene extends Phaser.Scene {
     }
 
     recalculateStats() {
+        const relics = Array.isArray(this.activeRelics) ? this.activeRelics : [];
         const catnipLvl = this.activeSkills.catnip || 0;
-        this.attackSpeedMultiplier = 1.0 + (catnipLvl * 0.15);
-        this.speed = (this.heroConfig.speed * (1 + this.metaTalents.speed * 0.08)) * (1.0 + catnipLvl * 0.10);
+        const valerianSpd = this.valerianFrenzyTimer > 0 ? 1.22 : 1.0;
+        const valerianAtk = this.valerianFrenzyTimer > 0 ? 1.20 : 1.0;
+        this.attackSpeedMultiplier = (1.0 + (catnipLvl * 0.15)) * valerianAtk;
+        this.speed = (this.heroConfig.speed * (1 + this.metaTalents.speed * 0.08)) * (1.0 + catnipLvl * 0.10) * valerianSpd;
 
         const clawsLvl = this.activeSkills.claws || 0;
-        this.damageMultiplier = (1 + (this.metaTalents.dmg * 0.1)) * (1.0 + clawsLvl * 0.20);
+        const glassMult = relics.includes('glass_cannon') ? 1.40 : 1.0;
+        this.damageMultiplier = (1 + (this.metaTalents.dmg * 0.1)) * (1.0 + clawsLvl * 0.20) * glassMult;
+
+        this.critChance = 0.08 + (clawsLvl * 0.05) + (relics.includes('crit_frenzy') ? 0.18 : 0);
+        this.critMultiplier = 1.85 + (relics.includes('crit_frenzy') ? 0.35 : 0);
+
+        const goldRelicMult = relics.includes('gold_rush') ? 1.50 : 1.0;
+        this.greedMultiplier = (1 + (this.metaTalents.greed * 0.2)) * (this.modeConfig.coinMult || 1.0) * (this.isHardcoreHero ? 1.5 : 1.0) * goldRelicMult;
 
         const magnetLvl = this.activeSkills.magnet || 0;
-        this.pickupRadius = (110 * (1 + this.metaTalents.magnet * 0.25)) * (1.0 + magnetLvl * 0.40);
+        const magRelicMult = relics.includes('gold_rush') ? 1.35 : 1.0;
+        const boosterMagMult = this.boosterMagnetTimer > 0 ? 2.2 : 1.0;
+        this.pickupRadius = (130 * (1 + this.metaTalents.magnet * 0.25)) * (1.0 + magnetLvl * 0.40) * magRelicMult * boosterMagMult;
 
         const armorLvl = this.activeSkills.armor || 0;
         this.damageReduction = Math.min(0.65, armorLvl * 0.12);
-        this.maxHp = this.heroConfig.maxHp + (this.metaTalents.hp * 20) + (armorLvl * 25);
+        const baseMaxHp = this.heroConfig.maxHp + (this.metaTalents.hp * 20) + (armorLvl * 25);
+        this.maxHp = relics.includes('glass_cannon') ? Math.max(40, Math.round(baseMaxHp * 0.75)) : baseMaxHp;
     }
 
     spawnEnemyWave() {
@@ -2673,14 +2968,15 @@ class GameScene extends Phaser.Scene {
         if (this.enemies.countActive(true) >= 40) return;
 
         const t = this.survivalTime;
-        // Moderate scaling wave size
-        let count = 2 + Math.floor(t / 25);
+        // Gentle early scaling wave size
+        let count = 2 + Math.floor(t / 30);
         if (count > 8) count = 8;
 
-        let canSpawnDog = t >= 20;
-        let canSpawnSpitter = t >= 35;
-        let canSpawnPigeon = t >= 55;
-        let canSpawnCucumber = t >= 80;
+        let canSpawnDog = t >= 25;
+        let canSpawnSpitter = t >= 45;
+        let canSpawnPigeon = t >= 65;
+        let canSpawnKamikaze = t >= 70;
+        let canSpawnCucumber = t >= 90;
         
         // Boss Spawns: Scheduled checkpoints and periodic elite encounters
         if (!this.activeBoss) {
@@ -2699,13 +2995,15 @@ class GameScene extends Phaser.Scene {
         for (let i = 0; i < count; i++) {
             let type = 'mouse';
             const roll = Math.random();
-            if (canSpawnCucumber && roll < 0.18) {
+            if (canSpawnCucumber && roll < 0.16) {
                 type = 'cucumber';
-            } else if (canSpawnSpitter && roll < 0.38) {
+            } else if (canSpawnKamikaze && roll < 0.30) {
+                type = 'kamikaze';
+            } else if (canSpawnSpitter && roll < 0.48) {
                 type = 'spitter'; // Ranged threat!
-            } else if (canSpawnPigeon && roll < 0.60) {
+            } else if (canSpawnPigeon && roll < 0.68) {
                 type = 'pigeon';
-            } else if (canSpawnDog && roll < 0.82) {
+            } else if (canSpawnDog && roll < 0.86) {
                 type = 'dog';
             }
             this.spawnSpecificEnemy(type);
@@ -2744,9 +3042,9 @@ class GameScene extends Phaser.Scene {
         const t = this.survivalTime;
         let spriteKey = 'enemy_mouse_walk';
         let animKey = 'mouse_walk';
-        let hp = 24 + t * 0.45;
-        let speed = 95;
-        let damage = Math.round(10 + t * 0.045);
+        let hp = 20 + t * 0.4;
+        let speed = 92;
+        let damage = Math.round(7 + t * 0.035);
         let isBoss = false;
         let isRanged = false;
         const isElite = Boolean(options.isElite);
@@ -2754,41 +3052,47 @@ class GameScene extends Phaser.Scene {
         if (type === 'dog') {
             spriteKey = 'enemy_dog_run';
             animKey = 'dog_run';
-            hp = 42 + t * 0.6;
-            speed = 125;
-            damage = Math.round(15 + t * 0.065);
+            hp = 36 + t * 0.55;
+            speed = 120;
+            damage = Math.round(11 + t * 0.05);
         } else if (type === 'pigeon') {
             spriteKey = 'enemy_pigeon_fly';
             animKey = 'pigeon_fly';
-            hp = 28 + t * 0.45;
-            speed = 135;
-            damage = Math.round(12 + t * 0.045);
+            hp = 24 + t * 0.4;
+            speed = 130;
+            damage = Math.round(9 + t * 0.04);
         } else if (type === 'spitter') {
             spriteKey = 'enemy_spitter_walk';
             animKey = 'spitter_walk';
-            hp = 35 + t * 0.5;
-            speed = 85;
-            damage = Math.round(10 + t * 0.04);
+            hp = 30 + t * 0.45;
+            speed = 82;
+            damage = Math.round(8 + t * 0.035);
             isRanged = true;
+        } else if (type === 'kamikaze') {
+            spriteKey = 'enemy_kamikaze_walk';
+            animKey = 'kamikaze_walk';
+            hp = 18 + t * 0.32;
+            speed = 142;
+            damage = Math.round(15 + t * 0.045);
         } else if (type === 'cucumber') {
             spriteKey = 'enemy_cucumber_hop';
             animKey = 'cucumber_hop';
-            hp = 85 + t * 1.0;
-            speed = 78;
-            damage = Math.round(22 + t * 0.085);
+            hp = 78 + t * 0.9;
+            speed = 76;
+            damage = Math.round(17 + t * 0.07);
         } else if (type === 'boss_vacuum') {
             spriteKey = 'boss_vacuum_move';
             animKey = 'vacuum_move';
-            hp = 650 + t * 3.0;
-            speed = 75;
-            damage = Math.round(36 + t * 0.1);
+            hp = 600 + t * 2.8;
+            speed = 72;
+            damage = Math.round(28 + t * 0.085);
             isBoss = true;
         } else if (type === 'boss_dozer') {
             spriteKey = 'boss_bulldozer_move';
             animKey = 'bulldozer_move';
-            hp = 1400 + t * 5.0;
-            speed = 80;
-            damage = Math.round(52 + t * 0.15);
+            hp = 1250 + t * 4.5;
+            speed = 78;
+            damage = Math.round(40 + t * 0.12);
             isBoss = true;
         }
 
@@ -2824,6 +3128,12 @@ class GameScene extends Phaser.Scene {
         enemy.isRanged = isRanged;
         enemy.enemyType = type;
         enemy.lastShootTime = this.time.now + Phaser.Math.Between(500, 2000);
+        if (isBoss) {
+            enemy.triggeredThresholds = new Set();
+            enemy.lastPatternTime = this.time.now;
+            enemy.patternState = 'chase';
+            enemy.patternTimer = 0;
+        }
         if (enemy.body && typeof enemy.setMass === 'function') {
             enemy.setMass(isBoss ? 25 : isElite ? 5 : 1);
         }
@@ -2859,6 +3169,8 @@ class GameScene extends Phaser.Scene {
             });
         } else if (type === 'spitter') {
             threatRing.setTint(0x33ff66); // Neon toxic glow under ranged spitters
+        } else if (type === 'kamikaze') {
+            threatRing.setTint(0xff5500);
         }
         if (isElite && !isBoss) {
             threatRing.setTint(0xffd700);
@@ -2893,8 +3205,12 @@ class GameScene extends Phaser.Scene {
         const isFrozen = this.freezeTimer > 0;
         const enraged = this.isAfkEnraged;
 
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
 
             // Follow position for shadow & threat ring
             const shadowOffsetY = e.enemyType === 'pigeon' ? 22 : 14;
@@ -2935,6 +3251,131 @@ class GameScene extends Phaser.Scene {
                     e.setTint(0xffd700);
                 } else {
                     e.clearTint();
+                }
+            }
+
+            // Kamikaze Sapper Mouse detonation telegraph
+            if (e.enemyType === 'kamikaze') {
+                if (e.detonating) {
+                    e.body.setVelocity(0, 0);
+                    e.detonateTimer -= delta;
+                    if (e.detonationGfx) {
+                        e.detonationGfx.clear();
+                        const pct = 1 - Math.max(0, e.detonateTimer) / 900;
+                        e.detonationGfx.fillStyle(0xff3300, 0.22 + pct * 0.25);
+                        e.detonationGfx.fillCircle(e.x, e.y, 95);
+                        e.detonationGfx.lineStyle(3, 0xffd700, 0.9);
+                        e.detonationGfx.strokeCircle(e.x, e.y, 95 * Math.max(0.15, pct));
+                    }
+                    if (e.detonateTimer <= 0) {
+                        this.detonateKamikaze(e);
+                    }
+                    return;
+                } else if (dist <= 82) {
+                    e.detonating = true;
+                    e.detonateTimer = 900;
+                    e.body.setVelocity(0, 0);
+                    e.setTint(0xff2200);
+                    e.detonationGfx = this.add.graphics().setDepth(5);
+                    return;
+                }
+            }
+
+            // Boss Vacuum Patterns (25% HP radial bursts & periodic suction cone)
+            if (e.enemyType === 'boss_vacuum') {
+                const hpRatio = e.hp / Math.max(1, e.maxHp);
+                [0.75, 0.50, 0.25].forEach(th => {
+                    if (hpRatio <= th && e.triggeredThresholds && !e.triggeredThresholds.has(th)) {
+                        e.triggeredThresholds.add(th);
+                        this.triggerBossRadialBurst(e, 12);
+                    }
+                });
+
+                if (e.patternState === 'suction') {
+                    e.patternTimer -= delta;
+                    e.body.setVelocity(0, 0);
+                    if (!e.patternGfx) e.patternGfx = this.add.graphics().setDepth(5);
+                    e.patternGfx.clear();
+                    e.patternGfx.lineStyle(3, 0xbb66ff, 0.75);
+                    const ringRad = Math.max(40, (e.patternTimer % 600) / 600 * 310);
+                    e.patternGfx.strokeCircle(e.x, e.y, ringRad);
+                    e.patternGfx.fillStyle(0x8e44ad, 0.14);
+                    e.patternGfx.fillCircle(e.x, e.y, 310);
+                    if (dist > 35 && dist <= 320 && !this.isDashing) {
+                        const pullAng = Phaser.Math.Angle.Between(px, py, e.x, e.y);
+                        this.player.x = Phaser.Math.Clamp(this.player.x + Math.cos(pullAng) * 95 * (delta / 1000), 40, this.arenaSize - 40);
+                        this.player.y = Phaser.Math.Clamp(this.player.y + Math.sin(pullAng) * 95 * (delta / 1000), 40, this.arenaSize - 40);
+                    }
+                    if (e.patternTimer <= 0) {
+                        e.patternState = 'chase';
+                        e.lastPatternTime = time;
+                        if (e.patternGfx) e.patternGfx.clear();
+                    }
+                    return;
+                } else if (time - (e.lastPatternTime || 0) > 7000) {
+                    e.patternState = 'suction';
+                    e.patternTimer = 1800;
+                    this.showDamageText(e.x, e.y - 45, '🌪️ ЗАСАСЫВАНИЕ!', '#c084fc');
+                    return;
+                }
+            }
+
+            // Boss Dozer Patterns (Telegraph dash + stun & minion reinforcement)
+            if (e.enemyType === 'boss_dozer') {
+                const hpRatio = e.hp / Math.max(1, e.maxHp);
+                [0.75, 0.50, 0.25].forEach(th => {
+                    if (hpRatio <= th && e.triggeredThresholds && !e.triggeredThresholds.has(th)) {
+                        e.triggeredThresholds.add(th);
+                        this.showDamageText(e.x, e.y - 52, '💣 ПОДКРЕПЛЕНИЕ!', '#ff9f43');
+                        for (let s = 0; s < 2; s++) {
+                            const sAng = Math.random() * Math.PI * 2;
+                            this.spawnSpecificEnemy('kamikaze', {
+                                x: Phaser.Math.Clamp(e.x + Math.cos(sAng) * 90, 70, this.arenaSize - 70),
+                                y: Phaser.Math.Clamp(e.y + Math.sin(sAng) * 90, 70, this.arenaSize - 70)
+                            });
+                        }
+                    }
+                });
+
+                if (e.patternState === 'telegraph') {
+                    e.patternTimer -= delta;
+                    e.body.setVelocity(0, 0);
+                    if (!e.patternGfx) e.patternGfx = this.add.graphics().setDepth(5);
+                    e.patternGfx.clear();
+                    e.patternGfx.lineStyle(26, 0xff2222, 0.35);
+                    e.patternGfx.lineBetween(e.x, e.y, e.x + Math.cos(e.chargeAngle) * 420, e.y + Math.sin(e.chargeAngle) * 420);
+                    if (e.patternTimer <= 0) {
+                        e.patternState = 'charge';
+                        e.patternTimer = 750;
+                        if (e.patternGfx) e.patternGfx.clear();
+                        if (window.soundManager) window.soundManager.playEnrage();
+                    }
+                    return;
+                } else if (e.patternState === 'charge') {
+                    e.patternTimer -= delta;
+                    const chargeSpd = spd * 3.4;
+                    e.body.setVelocity(Math.cos(e.chargeAngle) * chargeSpd, Math.sin(e.chargeAngle) * chargeSpd);
+                    if (e.patternTimer <= 0) {
+                        e.patternState = 'stun';
+                        e.patternTimer = 1100;
+                        e.body.setVelocity(0, 0);
+                        this.showDamageText(e.x, e.y - 45, '💫 ПЕРЕГРЕВ!', '#f1c40f');
+                    }
+                    return;
+                } else if (e.patternState === 'stun') {
+                    e.patternTimer -= delta;
+                    e.body.setVelocity(0, 0);
+                    if (e.patternTimer <= 0) {
+                        e.patternState = 'chase';
+                        e.lastPatternTime = time;
+                    }
+                    return;
+                } else if (time - (e.lastPatternTime || 0) > 6500 && dist < 440) {
+                    e.patternState = 'telegraph';
+                    e.patternTimer = 850;
+                    e.chargeAngle = Phaser.Math.Angle.Between(e.x, e.y, px, py);
+                    this.showDamageText(e.x, e.y - 45, '⚠️ РЫВОК БОССА!', '#ff4444');
+                    return;
                 }
             }
 
@@ -2991,7 +3432,7 @@ class GameScene extends Phaser.Scene {
 
         const spit = this.enemyProjectiles.create(enemy.x, enemy.y, 'proj_enemy_acid');
         spit.setDepth(9);
-        spit.damage = Math.round(18 + this.survivalTime * 0.075);
+        spit.damage = Math.round(13 + this.survivalTime * 0.06);
         spit.body.setSize(16, 16);
 
         const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, px, py);
@@ -3012,9 +3453,177 @@ class GameScene extends Phaser.Scene {
         if (window.soundManager) window.soundManager.playSpit();
     }
 
-    showDamageText(x, y, text, color = '#ffffff') {
+    detonateKamikaze(enemy) {
+        if (!enemy || !enemy.active) return;
+        const ex = enemy.x;
+        const ey = enemy.y;
+        const playerDmg = enemy.damage || 22;
+        const enemyAoEDmg = Math.round(45 + this.survivalTime * 0.6);
+
+        if (enemy.detonationGfx) { enemy.detonationGfx.destroy(); enemy.detonationGfx = null; }
+        if (enemy.shadow) { enemy.shadow.destroy(); enemy.shadow = null; }
+        if (enemy.threatRing) { enemy.threatRing.destroy(); enemy.threatRing = null; }
+        if (enemy.hpBarGraphics) { enemy.hpBarGraphics.destroy(); enemy.hpBarGraphics = null; }
+        enemy.destroy();
+
+        const shock = this.add.circle(ex, ey, 20, 0xff5500, 0.85).setDepth(15);
+        this.tweens.add({ targets: shock, scale: 4.8, alpha: 0, duration: 240, onComplete: () => shock.destroy() });
+        if (window.soundManager) window.soundManager.playMineExplosion();
+        this.cameras.main.shake(110, 0.012);
+
+        if (this.player && this.player.active) {
+            const pDist = Phaser.Math.Distance.Between(ex, ey, this.player.x, this.player.y);
+            if (pDist <= 95) {
+                if (this.isDashing) {
+                    this.triggerPerfectDodge();
+                } else {
+                    this.applyPlayerDamage(playerDmg, ex, ey, false, false);
+                }
+            }
+        }
+        this.enemies.getChildren().forEach(other => {
+            if (!other || !other.active) return;
+            if (Phaser.Math.Distance.Between(ex, ey, other.x, other.y) <= 95) {
+                this.damageEnemy(other, enemyAoEDmg, 'other');
+            }
+        });
+    }
+
+    triggerBossRadialBurst(boss, count = 12) {
+        if (!boss || !boss.active) return;
+        if (window.soundManager) window.soundManager.playEnrage();
+        this.showDamageText(boss.x, boss.y - 45, '💥 ЭНЕРГОВЫБРОС!', '#ff66ff');
+        for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 / count) * i;
+            const proj = this.enemyProjectiles.create(boss.x, boss.y, 'proj_enemy_acid');
+            proj.setDepth(10);
+            proj.setTint(0xff66cc);
+            proj.damage = Math.round(18 + this.survivalTime * 0.06);
+            proj.body.setSize(16, 16);
+            proj.setVelocity(Math.cos(ang) * 230, Math.sin(ang) * 230);
+            this.time.delayedCall(2600, () => {
+                if (proj && proj.active) proj.destroy();
+            });
+        }
+    }
+
+    updateArenaSecondTick() {
+        const c = this.arenaSize / 2;
+        if (this.selectedModeId === 'park') {
+            if (this.fountainCooldown > 0) this.fountainCooldown--;
+            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, c, c - 10);
+            if (this.fountainCooldown <= 0 && dist <= 145 && this.hp < this.maxHp) {
+                this.fountainCooldown = 25;
+                this.healPlayer(25);
+                this.showDamageText(this.player.x, this.player.y - 44, '⛲ ФОНТАН: +25 HP', '#2ecc71');
+                if (this.fountainRing) {
+                    this.tweens.add({ targets: this.fountainRing, scale: 1.15, yoyo: true, duration: 220 });
+                }
+            }
+        } else if (this.selectedModeId === 'night_city' && this.survivalTime % 20 === 0 && this.manholePositions.length > 0) {
+            if (this.enemies.countActive(true) < 40) {
+                const mh = this.manholePositions[Math.floor(Math.random() * this.manholePositions.length)];
+                for (let i = 0; i < 2; i++) {
+                    this.spawnSpecificEnemy('mouse', { x: mh.x + (i * 22 - 11), y: mh.y, speedMult: 1.25 });
+                }
+                const ring = this.add.circle(mh.x, mh.y, 18, 0x00e5ff, 0.5).setDepth(3);
+                this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+            }
+        }
+    }
+
+    updateArenaTraps(delta) {
+        if (this.selectedModeId !== 'factory' || !this.factoryTraps || !this.factoryTraps.length) return;
+        for (const trap of this.factoryTraps) {
+            trap.timer += delta;
+            if (trap.state === 'idle' && trap.timer >= 6000) {
+                trap.state = 'warn';
+                trap.timer = 0;
+                trap.gfx.setFillStyle(0xf39c12, 0.35);
+                trap.gfx.setStrokeStyle(3, 0xff9f43, 0.95);
+            } else if (trap.state === 'warn' && trap.timer >= 1500) {
+                trap.state = 'active';
+                trap.timer = 0;
+                trap.tickAcc = 350;
+                trap.gfx.setFillStyle(0xe74c3c, 0.45);
+                trap.gfx.setStrokeStyle(4, 0xffffff, 0.95);
+            } else if (trap.state === 'active') {
+                trap.tickAcc = (trap.tickAcc || 0) + delta;
+                if (trap.tickAcc >= 420) {
+                    trap.tickAcc = 0;
+                    if (Phaser.Math.Distance.Between(this.player.x, this.player.y, trap.x, trap.y) <= trap.radius) {
+                        if (this.isDashing) {
+                            this.triggerPerfectDodge();
+                        } else {
+                            this.applyPlayerDamage(14, trap.x, trap.y, true, false);
+                        }
+                    }
+                    this.enemies.getChildren().forEach(e => {
+                        if (e && e.active && Phaser.Math.Distance.Between(e.x, e.y, trap.x, trap.y) <= trap.radius) {
+                            this.damageEnemy(e, 24, 'other');
+                        }
+                    });
+                }
+                if (trap.timer >= 2000) {
+                    trap.state = 'idle';
+                    trap.timer = 0;
+                    trap.gfx.setFillStyle(0x555555, 0.25);
+                    trap.gfx.setStrokeStyle(3, 0xf39c12, 0.65);
+                }
+            }
+        }
+    }
+
+    startShrineEvent() {
+        const ang = Phaser.Math.FloatBetween(0, Math.PI * 2);
+        const dist = Phaser.Math.Between(260, 460);
+        const sx = Phaser.Math.Clamp(this.player.x + Math.cos(ang) * dist, 150, this.arenaSize - 150);
+        const sy = Phaser.Math.Clamp(this.player.y + Math.sin(ang) * dist, 150, this.arenaSize - 150);
+        const gfx = this.add.graphics().setDepth(3);
+        const icon = this.add.text(sx, sy, '⛩️', { fontSize: '28px' }).setOrigin(0.5).setDepth(4);
+        this.shrineEvent = { x: sx, y: sy, radius: 105, progress: 0, goal: 5000, ttl: 35000, gfx, icon };
+        this.showDamageText(this.player.x, this.player.y - 54, '⛩️ ЗАХВАТИ АЛТАРЬ ПОБЛИЗОСТИ!', '#ffd700');
+    }
+
+    updateShrineEvent(delta) {
+        const s = this.shrineEvent;
+        if (!s) return;
+        s.ttl -= delta;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, s.x, s.y);
+        if (dist <= s.radius) {
+            s.progress += delta;
+        }
+        const pct = Math.min(1, s.progress / s.goal);
+        s.gfx.clear();
+        s.gfx.fillStyle(dist <= s.radius ? 0x2ecc71 : 0xf1c40f, 0.16);
+        s.gfx.fillCircle(s.x, s.y, s.radius);
+        s.gfx.lineStyle(3, 0xf1c40f, 0.85);
+        s.gfx.strokeCircle(s.x, s.y, s.radius);
+        if (pct > 0) {
+            s.gfx.lineStyle(6, 0x2ecc71, 0.95);
+            s.gfx.beginPath();
+            s.gfx.arc(s.x, s.y, s.radius - 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct, false);
+            s.gfx.strokePath();
+        }
+
+        if (s.progress >= s.goal) {
+            this.spawnChest(s.x, s.y);
+            this.addXp(35);
+            this.showDamageText(s.x, s.y - 45, '⛩️ АЛТАРЬ ЗАХВАЧЕН! +СУНДУК', '#ffd700');
+            if (window.soundManager) window.soundManager.playChestOpen();
+            s.gfx.destroy();
+            s.icon.destroy();
+            this.shrineEvent = null;
+        } else if (s.ttl <= 0) {
+            s.gfx.destroy();
+            s.icon.destroy();
+            this.shrineEvent = null;
+        }
+    }
+
+    showDamageText(x, y, text, color = '#ffffff', fontSize = '18px') {
         const dmgText = this.add.text(x, y, text, {
-            fontSize: '18px',
+            fontSize,
             fontFamily: 'sans-serif',
             fontStyle: 'bold',
             fill: color,
@@ -3048,9 +3657,17 @@ class GameScene extends Phaser.Scene {
         this.hp = Math.round(this.maxHp * 0.75);
         this.invulnerableTimer = 3500;
         this.isGameOver = false;
+        if (this.player) {
+            this.player.hurtTimer = 0;
+            this.player.clearTint();
+        }
 
-        this.enemies.getChildren().forEach(e => {
+        this.enemies.getChildren().slice().forEach(e => {
             if (!e.active) return;
+            if (!Number.isFinite(e.hp) || e.hp <= 0) {
+                this.killEnemy(e);
+                return;
+            }
             const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y);
             if (dist < 320) {
                 this.damageEnemy(e, 100, 'revive_nova');
@@ -3079,7 +3696,12 @@ class GameScene extends Phaser.Scene {
         if (vig) vig.classList.remove('active', 'low-hp-pulse');
 
         if (window.soundManager) window.soundManager.playGameOver();
-        if (window.uiManager) window.uiManager.showGameOverModal();
+        if (window.uiManager) {
+            if (typeof window.uiManager.recordRunKills === 'function') {
+                window.uiManager.recordRunKills(this.runKillsByType);
+            }
+            window.uiManager.showGameOverModal();
+        }
     }
 
     startEvacuationSequence() {
@@ -3155,6 +3777,9 @@ class GameScene extends Phaser.Scene {
         if (vig) vig.classList.remove('active', 'low-hp-pulse');
 
         if (window.uiManager) {
+            if (typeof window.uiManager.recordRunKills === 'function') {
+                window.uiManager.recordRunKills(this.runKillsByType);
+            }
             if (this.isHardcoreHero) {
                 window.uiManager.hardcoreVictory = true;
             }

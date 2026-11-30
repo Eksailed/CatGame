@@ -1,8 +1,10 @@
-// Game Data: Characters, Modes, Skills, Evolutions, Daily Rewards, Quests & Localization
+// Game Data: Characters, Modes, Skills, Evolutions, Relics, Skins, Boosters, Bestiary, Daily Rewards, Quests & Localization
 
 const I18N = {
     ru: {
         gameTitle: "КОТОПОКАЛИПСИС: ВЫЖИВАНИЕ",
+        gameTitleTop: "КОТОПОКАЛИПСИС:",
+        gameTitleBottom: "ВЫЖИВАНИЕ",
         subtitle: "Котики против Зомби",
         play: "В БОЙ!",
         upgrades: "ТАЛАНТЫ",
@@ -10,6 +12,7 @@ const I18N = {
         quests: "КВЕСТЫ",
         codex: "ЭВОЛЮЦИИ",
         dailyRewards: "НАГРАДЫ",
+        bestiary: "БЕСТИАРИЙ",
         back: "НАЗАД",
         coins: "Монеты",
         level: "Уровень",
@@ -56,16 +59,46 @@ const I18N = {
         heroStatsSpeed: "Скорость",
         hardcoreLabel: "💀 ХАРДКОР (+50% монет)",
         damageStatsTitle: "Урон по оружию",
-        codexSubtitle: "Собери оружие 5 ур. + нужную пассивку, чтобы открыть супер-эволюцию!",
+        codexSubtitle: "Собери оружие 5 ур. + нужную пассивку, чтобы открыть супер-эволюцию! (Макс. 5 оружий + 5 пассивок)",
         dailySubtitle: "Заходи каждый день и забирай бонусные монеты!",
+        relicTitle: "✨ ДАР СВЯТИЛИЩА ✨",
+        relicSubtitle: "Выбери мощную реликвию на этот забег:",
+        skinsTitle: "Шапочки для котиков",
+        boostersTitle: "Бустеры перед боем",
+        bestiarySubtitle: "Трофеи и статистика уничтоженных монстров за всё время",
+
+        // Boosters
+        booster_start_lvl2: "Старт со 2-го ур.",
+        booster_start_magnet: "Магнит на 60 сек",
+
+        // Skins
+        skin_none: "Без шапки",
+        skin_crown: "Корона Короля",
+        skin_ninja: "Повязка Ниндзя",
+        skin_wizard: "Шляпа Мага",
+        skin_halo: "Нимб Святоши",
+
+        // Relics
+        relic_glass_cannon_name: "Стеклянная пушка",
+        relic_glass_cannon_desc: "+40% ко всему урону, но -25% максимального HP.",
+        relic_vampire_name: "Кот-Вампир",
+        relic_vampire_desc: "Восстанавливает +2 HP за каждые 10 убитых зомби.",
+        relic_double_dash_name: "Двойной рывок",
+        relic_double_dash_desc: "Даёт 2 заряда рывка (Space) подряд!",
+        relic_crit_frenzy_name: "Критическая ярость",
+        relic_crit_frenzy_desc: "+18% к шансу крита и +35% к силе крит-удара.",
+        relic_ult_battery_name: "Кошачья батарейка",
+        relic_ult_battery_desc: "Ульта (E) перезаряжается на 30% быстрее.",
+        relic_gold_rush_name: "Золотая лихорадка",
+        relic_gold_rush_desc: "+50% к ценности монет и +35% к радиусу сбора.",
 
         // Game Modes
         mode_park_name: "Центральный Парк",
-        mode_park_desc: "Быстрый рейд: 5 мин • Обычные враги • x1.0 монет",
+        mode_park_desc: "Быстрый рейд: 5 мин • Целебный фонтан в центре • x1.0 монет",
         mode_night_name: "Ночной Город",
-        mode_night_desc: "Классика: 8 мин • Опаснее волны • x1.35 монет",
+        mode_night_desc: "Классика: 8 мин • Тьма и люки спавна • x1.35 монет",
         mode_factory_name: "Промзона",
-        mode_factory_desc: "Кошмар: 10 мин • Яростные орды • x1.75 монет",
+        mode_factory_desc: "Кошмар: 10 мин • Паровые ловушки и орды • x1.75 монет",
 
         // Heroes
         hero_barsik: "Барсик",
@@ -74,6 +107,8 @@ const I18N = {
         hero_murzik_desc: "Быстрый ниндзя. Оружие: Клубок ниток. +Скорость. Ульта (E): Теневой рывок + 8 сюрикенов.",
         hero_pukhlyash: "Пухляш",
         hero_pukhlyash_desc: "Пушистый крепыш. Оружие: Мурчащая аура. +HP. Ульта (E): Мега-топот с волной и лечением.",
+        hero_ramzes: "Рамзес",
+        hero_ramzes_desc: "Древний маг-сфинкс. Оружие: Лазерная указка. Ульта (E): 6 орбитальных солнечных ударов.",
 
         // Skills
         skill_fish_name: "Рыбный бумеранг",
@@ -85,27 +120,31 @@ const I18N = {
         skill_laser_name: "Лазерная указка",
         skill_laser_desc: "Смертоносный красный луч испепеляет ближайшего зомби.",
         skill_slipper_name: "Тапок возмездия",
-        skill_slipper_desc: "Тяжелый домашний тапок пробивает врагов и наносит критический урон.",
+        skill_slipper_desc: "Тяжелый тапок с повышенным шансом крита (+15%) пробивает врагов.",
         skill_claws_slash_name: "Вихрь Когтей",
         skill_claws_slash_desc: "Мощный разрез когтями перед котиком, рассекающий толпы врагов.",
         skill_valerian_name: "Банка Валерьянки",
-        skill_valerian_desc: "Бросок флакона валерьянки. Лужа замедляет и растворяет зомби (осторожно, токсична!).",
+        skill_valerian_desc: "Лужа валерьянки замедляет и травит зомби, а котику даёт +22% скорости бега и атаки!",
         skill_mine_name: "Мяу-Мины",
-        skill_mine_desc: "Сбрасывает тикающие кошачьи мины, детонирующие при приближении врагов.",
+        skill_mine_desc: "Сбрасывает тикающие мины, взрывающиеся при приближении врагов (безопасны для кота).",
 
-        // Passives
+        // Passives & Fallback cards
         skill_catnip_name: "Кошачья мята",
         skill_catnip_desc: "+15% скорости атаки и +10% скорости бега за уровень.",
         skill_milk_name: "Свежее молочко",
         skill_milk_desc: "Пассивно восстанавливает +4 HP каждую секунду за уровень.",
         skill_claws_name: "Острые когти",
-        skill_claws_desc: "+20% к урону всех кошачьих атак за уровень.",
+        skill_claws_desc: "+20% урона и +5% шанса крита для всех атак за уровень.",
         skill_magnet_name: "Магнитная лапка",
         skill_magnet_desc: "+40% к радиусу притягивания рыбы и монет за уровень.",
         skill_armor_name: "Густая шерстка",
         skill_armor_desc: "-12% входящего урона и +25 к максимальному HP за уровень.",
         skill_static_name: "Статический Мех",
         skill_static_desc: "Электризует шерсть. Периодически бьет цепной молнией по ближайшим врагам.",
+        fallback_coins_name: "Мешочек золота",
+        fallback_coins_desc: "Все слоты заполнены! Получи +35 монет прямо сейчас.",
+        fallback_heal_name: "Свежая рыбка",
+        fallback_heal_desc: "Восстанавливает 40 HP и даёт +20 XP.",
 
         // Evolutions
         evo_shark_name: "Золотая Акула-Меч",
@@ -121,11 +160,11 @@ const I18N = {
         evo_wolverine_name: "Лапы Росомахи",
         evo_wolverine_desc: "Эволюция (Вихрь Когтей + Когти). Смертоносные круговые разрезы на 360°!",
         evo_valerian_storm_name: "Шторм Валерьянки",
-        evo_valerian_storm_desc: "Эволюция (Валерьянка + Мята). Гигантский токсичный вихрь, растворяющий толпы.",
+        evo_valerian_storm_desc: "Эволюция (Валерьянка + Мята). Гигантский вихрь травит врагов и ускоряет котика!",
         evo_cluster_bomb_name: "Кассетные Мяу-Дроны",
         evo_cluster_bomb_desc: "Эволюция (Мины + Шерстка). Самонаводящиеся кассетные удары без вреда для котика!",
 
-        // Talents (Meta Shop)
+        // Talents (Meta Shop - up to Lv.12 Prestige)
         talent_hp: "Живучесть",
         talent_hp_desc: "+20 к базовому максимальному здоровью за уровень",
         talent_dmg: "Сила лап",
@@ -136,6 +175,16 @@ const I18N = {
         talent_greed_desc: "+20% к ценности выпадающих монет за уровень",
         talent_magnet: "Интуиция",
         talent_magnet_desc: "+25% к радиусу сбора предметов за уровень",
+
+        // Bestiary names
+        mob_mouse: "Зомби-мышь",
+        mob_dog: "Бешеный пёс",
+        mob_pigeon: "Боевой голубь",
+        mob_spitter: "Кислотный плеватель",
+        mob_cucumber: "Коварный огурец",
+        mob_kamikaze: "Мышь-сапёр",
+        mob_boss_vacuum: "Босс: Робот-Пылесос",
+        mob_boss_dozer: "Босс: Генерал Мясорубка",
 
         // Quests
         quest_survive_60: "Выжить 1 минуту",
@@ -161,6 +210,7 @@ const I18N = {
         quests: "QUESTS",
         codex: "EVOLUTIONS",
         dailyRewards: "DAILY",
+        bestiary: "BESTIARY",
         back: "BACK",
         coins: "Coins",
         level: "Level",
@@ -205,17 +255,46 @@ const I18N = {
         afkWarning: "DON'T STAND STILL! ENEMIES ENRAGED!",
         heroStatsHp: "Health",
         heroStatsSpeed: "Speed",
+        gameTitleTop: "CATPOCALYPSE:",
+        gameTitleBottom: "SURVIVORS",
         hardcoreLabel: "💀 HARDCORE (+50% coins)",
         damageStatsTitle: "Weapon Damage Breakdown",
-        codexSubtitle: "Max a weapon to Lv.5 + its matching passive to unlock its Evolution!",
+        codexSubtitle: "Max a weapon to Lv.5 + its matching passive to unlock its Evolution! (Max 5 weapons + 5 passives)",
         dailySubtitle: "Come back every day for bonus coins!",
+        relicTitle: "✨ SHRINE BLESSING ✨",
+        relicSubtitle: "Pick a powerful Relic for this run:",
+        skinsTitle: "Cat Hats & Skins",
+        boostersTitle: "Pre-Run Boosters",
+        bestiarySubtitle: "Lifetime monster kill counts and trophies",
+
+        booster_start_lvl2: "Start at Lv.2",
+        booster_start_magnet: "60s Mega-Magnet",
+
+        skin_none: "No Hat",
+        skin_crown: "Royal Crown",
+        skin_ninja: "Ninja Headband",
+        skin_wizard: "Wizard Hat",
+        skin_halo: "Golden Halo",
+
+        relic_glass_cannon_name: "Glass Cannon",
+        relic_glass_cannon_desc: "+40% total damage, -25% Max HP.",
+        relic_vampire_name: "Vampire Cat",
+        relic_vampire_desc: "Heal +2 HP every 10 zombie kills.",
+        relic_double_dash_name: "Double Dash",
+        relic_double_dash_desc: "Gain 2 consecutive Dash charges!",
+        relic_crit_frenzy_name: "Crit Frenzy",
+        relic_crit_frenzy_desc: "+18% Crit Chance and +35% Crit Damage.",
+        relic_ult_battery_name: "Ult Battery",
+        relic_ult_battery_desc: "Ultimate (E) recharges 30% faster.",
+        relic_gold_rush_name: "Gold Rush",
+        relic_gold_rush_desc: "+50% Coin value and +35% Magnet radius.",
 
         mode_park_name: "Central Park",
-        mode_park_desc: "Quick Raid: 5 min • Standard waves • x1.0 coins",
+        mode_park_desc: "Quick Raid: 5 min • Healing fountain • x1.0 coins",
         mode_night_name: "Night City",
-        mode_night_desc: "Classic: 8 min • Tougher waves • x1.35 coins",
+        mode_night_desc: "Classic: 8 min • Darkness & manhole waves • x1.35 coins",
         mode_factory_name: "Factory Zone",
-        mode_factory_desc: "Nightmare: 10 min • Relentless hordes • x1.75 coins",
+        mode_factory_desc: "Nightmare: 10 min • Steam traps & hordes • x1.75 coins",
 
         hero_barsik: "Barsik",
         hero_barsik_desc: "Brave ginger warrior. Weapon: Fish Boomerang. Ult (E): 360° Fish Nova.",
@@ -223,6 +302,8 @@ const I18N = {
         hero_murzik_desc: "Agile ninja cat. Weapon: Yarn Ball. +Speed. Ult (E): Shadow Haste + 8 Shurikens.",
         hero_pukhlyash: "Chonky",
         hero_pukhlyash_desc: "Fluffy tank. Weapon: Purr Aura. +HP. Ult (E): Mega Belly-Slam & 15% Heal.",
+        hero_ramzes: "Ramzes",
+        hero_ramzes_desc: "Mystic Sphynx Mage. Weapon: Laser Pointer. Ult (E): 6 Orbital Solar Strikes.",
 
         skill_fish_name: "Fish Boomerang",
         skill_fish_desc: "Flies forward, piercing enemies and returning back.",
@@ -233,26 +314,30 @@ const I18N = {
         skill_laser_name: "Laser Pointer",
         skill_laser_desc: "Deadly red beam vaporizes the closest threat.",
         skill_slipper_name: "Flying Slipper",
-        skill_slipper_desc: "Heavy household slipper pierces and knocks out enemies.",
+        skill_slipper_desc: "Heavy slipper (+15% Crit Chance) pierces and knocks out enemies.",
         skill_claws_slash_name: "Whirlwind Claws",
         skill_claws_slash_desc: "Fierce slash cleaving through nearby enemies.",
         skill_valerian_name: "Valerian Splash",
-        skill_valerian_desc: "Throws a toxic valerian puddle that slows and melts zombies (toxic to touch!).",
+        skill_valerian_desc: "Valerian puddle melts zombies while granting the cat +22% speed & attack frenzy!",
         skill_mine_name: "Meow Mines",
-        skill_mine_desc: "Drops ticking yarn bombs that explode in a massive radius.",
+        skill_mine_desc: "Drops ticking bombs that explode near zombies (safe for cats!).",
 
         skill_catnip_name: "Catnip Frenzy",
         skill_catnip_desc: "+15% attack speed and +10% move speed per level.",
         skill_milk_name: "Fresh Milk",
         skill_milk_desc: "Regenerates +4 HP every second per level.",
         skill_claws_name: "Sharp Claws",
-        skill_claws_desc: "+20% bonus damage to all attacks per level.",
+        skill_claws_desc: "+20% bonus damage and +5% Crit Chance per level.",
         skill_magnet_name: "Magnet Paw",
         skill_magnet_desc: "+40% pickup radius for items and coins per level.",
         skill_armor_name: "Fluffy Fur",
         skill_armor_desc: "-12% damage taken and +25 Max HP per level.",
         skill_static_name: "Static Fur",
         skill_static_desc: "Charges fur electricity, striking nearby enemies with chain lightning.",
+        fallback_coins_name: "Bag of Gold",
+        fallback_coins_desc: "All slots maxed! Claim +35 bonus coins right now.",
+        fallback_heal_name: "Fresh Fish",
+        fallback_heal_desc: "Restores 40 HP and grants +20 XP.",
 
         evo_shark_name: "Golden Shark Blade",
         evo_shark_desc: "Evolution (Fish + Claws). Two giant sharks slice through hordes relentlessly!",
@@ -267,7 +352,7 @@ const I18N = {
         evo_wolverine_name: "Wolverine Claws",
         evo_wolverine_desc: "Evolution (Whirlwind Claws + Claws). Massive 360° adamantium cross slashes!",
         evo_valerian_storm_name: "Valerian Vortex",
-        evo_valerian_storm_desc: "Evolution (Valerian + Catnip). Giant toxic vortex dissolving zombie crowds.",
+        evo_valerian_storm_desc: "Evolution (Valerian + Catnip). Giant vortex melts crowds and boosts your cat!",
         evo_cluster_bomb_name: "Cluster Meow-Drones",
         evo_cluster_bomb_desc: "Evolution (Mines + Armor). Homing cluster blasts with zero self-damage!",
 
@@ -281,6 +366,15 @@ const I18N = {
         talent_greed_desc: "+20% Coin Value per level",
         talent_magnet: "Intuition",
         talent_magnet_desc: "+25% Item Pickup Magnet per level",
+
+        mob_mouse: "Zombie Mouse",
+        mob_dog: "Rabid Dog",
+        mob_pigeon: "Battle Pigeon",
+        mob_spitter: "Acid Spitter",
+        mob_cucumber: "Evil Cucumber",
+        mob_kamikaze: "Sapper Mouse",
+        mob_boss_vacuum: "Boss: Robot Vacuum",
+        mob_boss_dozer: "Boss: General Bulldozer",
 
         quest_survive_60: "Survive 1 minute",
         quest_survive_180: "Survive 3 minutes",
@@ -306,8 +400,8 @@ const GAME_MODES = [
         icon: "🌿",
         evacSeconds: 300, // 5 min
         coinMult: 1.0,
-        hpMult: 1.0,
-        speedMult: 1.0,
+        hpMult: 0.85,
+        speedMult: 0.92,
         floorTint: 0xffffff,
         bgColor: "#27ae60"
     },
@@ -318,10 +412,10 @@ const GAME_MODES = [
         icon: "🌙",
         evacSeconds: 480, // 8 min
         coinMult: 1.35,
-        hpMult: 1.18,
-        speedMult: 1.08,
-        floorTint: 0x6f7fa8,
-        bgColor: "#192136"
+        hpMult: 1.15,
+        speedMult: 1.05,
+        floorTint: 0x5c6d99,
+        bgColor: "#141a2b"
     },
     {
         id: "factory",
@@ -330,8 +424,8 @@ const GAME_MODES = [
         icon: "🏭",
         evacSeconds: 600, // 10 min
         coinMult: 1.75,
-        hpMult: 1.35,
-        speedMult: 1.15,
+        hpMult: 1.30,
+        speedMult: 1.12,
         floorTint: 0x9c8270,
         bgColor: "#2b211b"
     }
@@ -373,7 +467,52 @@ const CHARACTERS = [
         ultIcon: "💥",
         price: 500,
         unlocked: false
+    },
+    {
+        id: "ramzes",
+        nameKey: "hero_ramzes",
+        descKey: "hero_ramzes_desc",
+        sprite: "cat_ramzes",
+        maxHp: 115,
+        speed: 225,
+        startingWeapon: "laser",
+        ultIcon: "☀️",
+        price: 750,
+        unlocked: false
     }
+];
+
+const RUN_RELICS = [
+    { id: "glass_cannon", nameKey: "relic_glass_cannon_name", descKey: "relic_glass_cannon_desc", icon: "⚔️" },
+    { id: "vampire", nameKey: "relic_vampire_name", descKey: "relic_vampire_desc", icon: "🧛" },
+    { id: "double_dash", nameKey: "relic_double_dash_name", descKey: "relic_double_dash_desc", icon: "💨" },
+    { id: "crit_frenzy", nameKey: "relic_crit_frenzy_name", descKey: "relic_crit_frenzy_desc", icon: "🎯" },
+    { id: "ult_battery", nameKey: "relic_ult_battery_name", descKey: "relic_ult_battery_desc", icon: "🔋" },
+    { id: "gold_rush", nameKey: "relic_gold_rush_name", descKey: "relic_gold_rush_desc", icon: "💰" }
+];
+
+const SKINS = [
+    { id: "none", nameKey: "skin_none", icon: "❌", price: 0 },
+    { id: "crown", nameKey: "skin_crown", icon: "👑", price: 150 },
+    { id: "ninja", nameKey: "skin_ninja", icon: "🥷", price: 120 },
+    { id: "wizard", nameKey: "skin_wizard", icon: "🧙", price: 200 },
+    { id: "halo", nameKey: "skin_halo", icon: "😇", price: 300 }
+];
+
+const RUN_BOOSTERS = [
+    { id: "start_lvl2", nameKey: "booster_start_lvl2", icon: "⭐", cost: 50 },
+    { id: "start_magnet", nameKey: "booster_start_magnet", icon: "🧲", cost: 40 }
+];
+
+const BESTIARY_MOBS = [
+    { id: "mouse", nameKey: "mob_mouse", icon: "enemy_mouse.png" },
+    { id: "dog", nameKey: "mob_dog", icon: "enemy_dog.png" },
+    { id: "pigeon", nameKey: "mob_pigeon", icon: "enemy_pigeon.png" },
+    { id: "spitter", nameKey: "mob_spitter", icon: "enemy_spitter.png" },
+    { id: "cucumber", nameKey: "mob_cucumber", icon: "enemy_cucumber.png" },
+    { id: "kamikaze", nameKey: "mob_kamikaze", icon: "enemy_kamikaze.png" },
+    { id: "boss_vacuum", nameKey: "mob_boss_vacuum", icon: "boss_vacuum.png" },
+    { id: "boss_dozer", nameKey: "mob_boss_dozer", icon: "boss_bulldozer.png" }
 ];
 
 const SKILLS_DATABASE = {
@@ -528,7 +667,8 @@ const SKILLS_DATABASE = {
         descKey: "skill_claws_desc",
         icon: "drop_coin",
         maxLevel: 5,
-        damageMultiplier: 0.20
+        damageMultiplier: 0.20,
+        critBonus: 0.05
     },
     magnet: {
         id: "magnet",
@@ -556,6 +696,7 @@ const SKILLS_DATABASE = {
         descKey: "skill_static_desc",
         icon: "skill_static",
         maxLevel: 5,
+        baseDamage: 40,
         damage: 40,
         damagePerLevel: 15,
         cooldown: 3200,
@@ -649,11 +790,11 @@ const SKILLS_DATABASE = {
 };
 
 const TALENTS = [
-    { id: "hp", nameKey: "talent_hp", descKey: "talent_hp_desc", maxLvl: 5, baseCost: 50, costMult: 1.8, valPerLvl: 20 },
-    { id: "dmg", nameKey: "talent_dmg", descKey: "talent_dmg_desc", maxLvl: 5, baseCost: 75, costMult: 1.8, valPerLvl: 0.1 },
-    { id: "speed", nameKey: "talent_speed", descKey: "talent_speed_desc", maxLvl: 5, baseCost: 60, costMult: 1.7, valPerLvl: 0.08 },
-    { id: "greed", nameKey: "talent_greed", descKey: "talent_greed_desc", maxLvl: 5, baseCost: 50, costMult: 1.6, valPerLvl: 0.2 },
-    { id: "magnet", nameKey: "talent_magnet", descKey: "talent_magnet_desc", maxLvl: 5, baseCost: 40, costMult: 1.6, valPerLvl: 0.25 }
+    { id: "hp", nameKey: "talent_hp", descKey: "talent_hp_desc", maxLvl: 12, baseCost: 50, costMult: 1.55, valPerLvl: 20 },
+    { id: "dmg", nameKey: "talent_dmg", descKey: "talent_dmg_desc", maxLvl: 12, baseCost: 75, costMult: 1.55, valPerLvl: 0.1 },
+    { id: "speed", nameKey: "talent_speed", descKey: "talent_speed_desc", maxLvl: 12, baseCost: 60, costMult: 1.5, valPerLvl: 0.08 },
+    { id: "greed", nameKey: "talent_greed", descKey: "talent_greed_desc", maxLvl: 12, baseCost: 50, costMult: 1.45, valPerLvl: 0.2 },
+    { id: "magnet", nameKey: "talent_magnet", descKey: "talent_magnet_desc", maxLvl: 12, baseCost: 40, costMult: 1.45, valPerLvl: 0.25 }
 ];
 
 const DAILY_REWARDS = [
